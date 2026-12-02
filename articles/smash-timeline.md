@@ -61,7 +61,7 @@ BioProject used, the two packages that
 | BioSample package | `BioSampleModel` | What was sequenced | Key attributes |
 |----|----|----|----|
 | Metagenome or environmental | `Metagenome or environmental` | a specimen’s whole microbial community | `organism` (a metagenome type, e.g. “human gut metagenome”), `isolation_source`, `host_subject_id`, `collection_date` |
-| Microbe | `Microbe` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
+| Microbe | `Microbe, viral or environmental` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
 
 [`smash_aggregate()`](https://bjklab.github.io/smash2lab/reference/smash_aggregate.md)
 uses these to record, for every sketch, whether it is of an isolate or a
@@ -93,8 +93,29 @@ ships the run table for all 67 runs of the BioProject.
 gives their paths, which stand in for `data/smash` and
 `data/PRJNA1556220_runs.csv` below.
 
-The example BioProject holds metagenomes only; the examples for isolates
-use small made-up tables, and are marked as such.
+### The isolate example data
+
+smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject
+[PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337),
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject (`environmental swab`),
+and, for four subjects, the isolate recorded with the source
+`Bacterial Cell Iso`, collected before the others. They were sketched
+with
+[`sra2lab::smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.html)
+at k = 31 and k = 51, with scaled = 100 to resolve strains (seed = 42,
+with abundances); the shipped sketches are filtered and downsampled as
+described in
+[`vignette("smash-aggregate")`](https://bjklab.github.io/smash2lab/articles/smash-aggregate.md).
+`smash_example("isolates")` and `smash_example("isolate_runs")` give
+their paths.
+
+Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.
 
 The timeline needs only sample metadata: the subject, the collection
 date and (optionally) the source, sample type and species of each
@@ -257,6 +278,52 @@ result; name other columns with `sample_type =` and `species =`. For a
 run table of isolates straight from
 [`sra2lab::get_bioproject_runs()`](https://bjklab.github.io/sra2lab/reference/get_bioproject_runs.html),
 the species is the `organism` column (`species = "organism"`).
+
+### A real isolate cohort
+
+The isolate example data are 30 isolates of six species from five
+subjects, cultured from the subjects’ throat, stool and perirectal swabs
+and from environmental swabs, as
+[`smash_aggregate()`](https://bjklab.github.io/smash2lab/reference/smash_aggregate.md)
+reads them with the BioProject’s run table:
+
+``` r
+
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+```
+
+All are isolates, so all are triangles; colour them by species to see
+which organisms were grown from whom, and when:
+
+``` r
+
+smash_timeline(isolates, color_var = "species", sample_noun = "isolates")
+```
+
+![Sampling timeline of 30 isolates from five subjects, as triangles
+coloured by
+species.](smash-timeline_files/figure-html/isolates-species-1.png)
+
+For four subjects, the first isolate (`Bacterial Cell Iso`) came three
+to eight days before the rest. P007 then gave *Enterococcus faecium* and
+*Pseudomonas aeruginosa* over ten days in November, and both again three
+months later. Split by species, and coloured by source, each organism’s
+sources are easy to read:
+
+``` r
+
+smash_timeline(isolates, site = "sample_source", facet_var = "species",
+               sample_noun = "isolates")
+```
+
+![Sampling timeline of the 30 isolates in one panel per species,
+coloured by
+source.](smash-timeline_files/figure-html/isolates-facet-1.png)
+
+Whether isolates of a species from one subject, or from a subject and
+the environment, are the same strain is the question of
+[`vignette("smash-compare")`](https://bjklab.github.io/smash2lab/articles/smash-compare.md).
 
 ## The x axis
 

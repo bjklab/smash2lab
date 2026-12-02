@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">smash2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,7 +149,7 @@ metagenome”), <code>isolation_source</code>,
 </tr>
 <tr class="even">
 <td>Microbe</td>
-<td><code>Microbe</code></td>
+<td><code>Microbe, viral or environmental</code></td>
 <td>a cultured isolate</td>
 <td>
 <code>organism</code> (the isolate’s species, e.g. “Klebsiella
@@ -184,8 +184,28 @@ package also ships the run table for all 67 runs of the BioProject.
 <code><a href="../reference/smash_example.html">smash_example()</a></code> gives their paths, which stand in for
 <code>data/smash</code> and <code>data/PRJNA1556220_runs.csv</code>
 below.</p>
-<p>The example BioProject holds metagenomes only; the examples for
-isolates use small made-up tables, and are marked as such.</p>
+</div>
+<div class="section level3">
+<h3 id="the-isolate-example-data">The isolate example data<a class="anchor" aria-label="anchor" href="#the-isolate-example-data"></a>
+</h3>
+<p>smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337" class="external-link">PRJNA1570337</a>,
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject
+(<code>environmental swab</code>), and, for four subjects, the isolate
+recorded with the source <code>Bacterial Cell Iso</code>, collected
+before the others. They were sketched with
+<code><a href="https://bjklab.github.io/sra2lab/reference/smash_stream.html" class="external-link">sra2lab::smash_stream()</a></code> at k = 31 and k = 51, with scaled =
+100 to resolve strains (seed = 42, with abundances); the shipped
+sketches are filtered and downsampled as described in
+<code><a href="../articles/smash-aggregate.html">vignette("smash-aggregate")</a></code>.
+<code>smash_example("isolates")</code> and
+<code>smash_example("isolate_runs")</code> give their paths.</p>
+<p>Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.</p>
 </div>
 </div>
 <div class="section level2">
@@ -451,6 +471,113 @@ sources against <code><a href="../reference/smash_timeline.html">smash_timeline(
 (<code><a href="../articles/smash-timeline.html">vignette("smash-timeline")</a></code>), and their shared hashes with
 <code><a href="../reference/smash_heatmap.html">smash_heatmap()</a></code>
 (<code><a href="../articles/smash-heatmap.html">vignette("smash-heatmap")</a></code>).</p>
+<div class="section level3">
+<h3 id="the-isolate-example-data-1">The isolate example data<a class="anchor" aria-label="anchor" href="#the-isolate-example-data-1"></a>
+</h3>
+<p>Here are those steps on the isolate example data: 30 isolates of six
+species from five subjects, sketched at k = 51 and cleaned of sequencing
+errors (see <code><a href="../articles/smash-aggregate.html">vignette("smash-aggregate")</a></code>):</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">isolates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_aggregate.html">smash_aggregate</a></span><span class="op">(</span><span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolates"</span><span class="op">)</span>,</span>
+<span>                            metadata <span class="op">=</span> <span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolate_runs"</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">51</span><span class="op">)</span></span>
+<span><span class="va">iso_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_compare.html">smash_compare</a></span><span class="op">(</span><span class="va">isolates</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># each pair once, isolates of the same species</span></span>
+<span><span class="va">same_species</span> <span class="op">&lt;-</span> <span class="va">iso_cmp</span><span class="op">[</span><span class="va">iso_cmp</span><span class="op">$</span><span class="va">species_1</span> <span class="op">==</span> <span class="va">iso_cmp</span><span class="op">$</span><span class="va">species_2</span> <span class="op">&amp;</span></span>
+<span>                          <span class="va">iso_cmp</span><span class="op">$</span><span class="va">sample_1</span> <span class="op">&lt;</span> <span class="va">iso_cmp</span><span class="op">$</span><span class="va">sample_2</span>, <span class="op">]</span></span>
+<span><span class="va">same_species</span><span class="op">$</span><span class="va">same_subject</span> <span class="op">&lt;-</span></span>
+<span>  <span class="va">same_species</span><span class="op">$</span><span class="va">host_subject_id_1</span> <span class="op">==</span> <span class="va">same_species</span><span class="op">$</span><span class="va">host_subject_id_2</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">max_containment_ani</span> <span class="op">~</span> <span class="va">species_1</span> <span class="op">+</span> <span class="va">same_subject</span>, <span class="va">same_species</span>,</span>
+<span>          <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>pairs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, min <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">min</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>,</span>
+<span>                              median <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/median.html" class="external-link">median</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span>, max <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                species_1 same_subject max_containment_ani.pairs</span></span>
+<span><span class="co">#&gt; 1   Enterococcus faecium        FALSE                   40.0000</span></span>
+<span><span class="co">#&gt; 2 Pseudomonas aeruginosa        FALSE                    3.0000</span></span>
+<span><span class="co">#&gt; 3  Staphylococcus aureus        FALSE                   16.0000</span></span>
+<span><span class="co">#&gt; 4   Enterococcus faecium         TRUE                   38.0000</span></span>
+<span><span class="co">#&gt; 5   Klebsiella aerogenes         TRUE                    6.0000</span></span>
+<span><span class="co">#&gt; 6 Pseudomonas aeruginosa         TRUE                    3.0000</span></span>
+<span><span class="co">#&gt; 7  Staphylococcus aureus         TRUE                   12.0000</span></span>
+<span><span class="co">#&gt;   max_containment_ani.min max_containment_ani.median max_containment_ani.max</span></span>
+<span><span class="co">#&gt; 1                  0.9941                     0.9952                  0.9965</span></span>
+<span><span class="co">#&gt; 2                  0.9940                     0.9940                  0.9946</span></span>
+<span><span class="co">#&gt; 3                  0.9981                     0.9982                  0.9988</span></span>
+<span><span class="co">#&gt; 4                  0.9959                     0.9991                  0.9999</span></span>
+<span><span class="co">#&gt; 5                  0.9998                     0.9998                  0.9999</span></span>
+<span><span class="co">#&gt; 6                  0.9999                     1.0000                  1.0000</span></span>
+<span><span class="co">#&gt; 7                  0.9993                     0.9996                  0.9999</span></span></code></pre></div>
+<p>Isolates of different species are far apart (ANI below 0.91, so not
+in the table). Within a species, pairs from the same subject have ANI of
+0.999 or more: all of them for <em>Klebsiella aerogenes</em>,
+<em>Pseudomonas aeruginosa</em> and <em>Staphylococcus aureus</em>, and
+most for <em>Enterococcus faecium</em> (the exceptions are below). But
+pairs from <em>different</em> subjects are close too: <em>Staphylococcus
+aureus</em> from P008 and P027 at 0.998, and <em>Enterococcus
+faecium</em> from P007 and P011 at 0.994 to 0.997, as expected of
+hospital-adapted lineages. A cutoff of 0.995 would call many of them the
+same strain; in these data, 0.999 separates the pairs within subjects
+from those between them. The distributions show this, per species:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_compare_plot.html">smash_compare_plot</a></span><span class="op">(</span><span class="va">iso_cmp</span>, <span class="st">"max_containment_ani"</span>, type <span class="op">=</span> <span class="st">"distribution"</span>,</span>
+<span>                   subject <span class="op">=</span> <span class="st">"host_subject_id"</span>, group <span class="op">=</span> <span class="st">"species"</span>,</span>
+<span>                   threshold <span class="op">=</span> <span class="fl">0.999</span><span class="op">)</span></span></code></pre></div>
+<p><img src="smash-compare_files/figure-html/iso-distribution-1.png" class="r-plt" alt="Histograms of max containment ANI between pairs of isolates of the same species, one panel per species, split by same or different subject, with a dashed line at 0.999." width="672"></p>
+<p>Choose a strain threshold from such distributions, for each species,
+rather than from a rule of thumb. The network joins isolates at that
+threshold, labelled by source:</p>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_compare_plot.html">smash_compare_plot</a></span><span class="op">(</span><span class="va">iso_cmp</span>, <span class="st">"max_containment_ani"</span>, type <span class="op">=</span> <span class="st">"network"</span>,</span>
+<span>                   subject <span class="op">=</span> <span class="st">"host_subject_id"</span>, shape <span class="op">=</span> <span class="st">"species"</span>,</span>
+<span>                   threshold <span class="op">=</span> <span class="fl">0.999</span>, layout <span class="op">=</span> <span class="st">"circle"</span>,</span>
+<span>                   sample_label <span class="op">=</span> <span class="st">"sample_source"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="smash-compare_files/figure-html/iso-network-1.png" class="r-plt" alt="Network of 30 isolates in a circle, coloured by subject and shaped by species, with lines joining pairs with max containment ANI of at least 0.999." width="672"></p>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">strain_pairs</span> <span class="op">&lt;-</span> <span class="va">same_species</span><span class="op">[</span><span class="va">same_species</span><span class="op">$</span><span class="va">max_containment_ani</span> <span class="op">&gt;=</span> <span class="fl">0.999</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">strain_pairs</span><span class="op">$</span><span class="va">host_subject_id_1</span>, <span class="va">strain_pairs</span><span class="op">$</span><span class="va">species_1</span><span class="op">)</span></span>
+<span><span class="co">#&gt;       </span></span>
+<span><span class="co">#&gt;        Enterococcus faecium Klebsiella aerogenes Pseudomonas aeruginosa</span></span>
+<span><span class="co">#&gt;   P005                    0                    6                      0</span></span>
+<span><span class="co">#&gt;   P007                   18                    0                      3</span></span>
+<span><span class="co">#&gt;   P008                    0                    0                      0</span></span>
+<span><span class="co">#&gt;   P011                    6                    0                      0</span></span>
+<span><span class="co">#&gt;   P027                    0                    0                      0</span></span>
+<span><span class="co">#&gt;       </span></span>
+<span><span class="co">#&gt;        Staphylococcus aureus</span></span>
+<span><span class="co">#&gt;   P005                     0</span></span>
+<span><span class="co">#&gt;   P007                     0</span></span>
+<span><span class="co">#&gt;   P008                     6</span></span>
+<span><span class="co">#&gt;   P011                     0</span></span>
+<span><span class="co">#&gt;   P027                     6</span></span></code></pre></div>
+<p>All 45 pairs at 0.999 or more are within a subject, so these isolates
+show no transmission between the five subjects. Within subjects, they
+show spread to the environment. P007’s <em>Enterococcus faecium</em>
+from the first isolate, from the subject’s throat, perirectal and stool
+swabs, and from environmental swabs over two weeks in November, are one
+strain (ANI of 0.9989 or more between every pair, 18 of the 21 pairs at
+0.999 or more); the subject’s stool isolate three months later is not
+(ANI of at most 0.997 to any other isolate), a different strain, about
+as far from P007’s earlier isolates as from P011’s. P011’s throat
+isolate, too, is a little apart from the subject’s other four (ANI of
+0.998 to 0.999):</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">feb</span> <span class="op">&lt;-</span> <span class="va">iso_cmp</span><span class="op">[</span><span class="va">iso_cmp</span><span class="op">$</span><span class="va">sample_1</span> <span class="op">==</span> <span class="st">"SRR42080285"</span> <span class="op">&amp;</span></span>
+<span>                 <span class="va">iso_cmp</span><span class="op">$</span><span class="va">species_2</span> <span class="op">==</span> <span class="st">"Enterococcus faecium"</span>, <span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">feb</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">feb</span><span class="op">$</span><span class="va">max_containment_ani</span><span class="op">)</span>,</span>
+<span>         <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_2"</span>, <span class="st">"host_subject_id_2"</span>, <span class="st">"sample_source_2"</span>,</span>
+<span>           <span class="st">"collection_date_2"</span>, <span class="st">"max_containment_ani"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 6 × 5</span></span></span>
+<span><span class="co">#&gt;   sample_2    host_subject_id_2 sample_source_2    collection_date_2</span></span>
+<span><span class="co">#&gt;   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>              <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>           </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">1</span> SRR42080207 P011              Bacterial Cell Iso 2025-02-20       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">2</span> SRR42080279 P011              throat swab        2025-03-04       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">3</span> SRR42080290 P007              environmental swab 2024-11-10       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">4</span> SRR42080287 P007              throat swab        2024-11-14       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">5</span> SRR42080293 P007              Perirectal Swab    2024-11-08       </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">6</span> SRR42080266 P007              environmental swab 2024-11-16       </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 1 more variable: max_containment_ani &lt;dbl&gt;</span></span></span></code></pre></div>
+<p><code><a href="../articles/smash-heatmap.html">vignette("smash-heatmap")</a></code> shows the hashes that tell
+these strains apart.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="using-sourmash-compare">Using sourmash compare<a class="anchor" aria-label="anchor" href="#using-sourmash-compare"></a>
@@ -461,7 +588,7 @@ sources against <code><a href="../reference/smash_timeline.html">smash_timeline(
 <code><a href="https://rdrr.io/r/base/system2.html" class="external-link">system2()</a></code>, and read its CSV with
 <code><a href="../reference/smash_read_compare.html">smash_read_compare()</a></code>. This chunk runs only where sra2lab
 and its <code>smash_env</code> are installed:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">conda</span> <span class="op">&lt;-</span> <span class="fu">sra2lab</span><span class="fu">::</span><span class="fu"><a href="https://bjklab.github.io/sra2lab/reference/conda_bin.html" class="external-link">conda_bin</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">sigs</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"signatures"</span><span class="op">)</span>, pattern <span class="op">=</span> <span class="st">"_k31_"</span>,</span>
 <span>                   full.names <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
@@ -477,7 +604,7 @@ and its <code>smash_env</code> are installed:</p>
 <p><code>data</code> matches sourmash’s signature names to the samples,
 and carries their metadata along, so <code>sm</code> plots exactly like
 <code>cmp</code>. The two agree to machine precision:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">both</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/merge.html" class="external-link">merge</a></span><span class="op">(</span><span class="va">sm</span>, <span class="va">cmp</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_1"</span>, <span class="st">"sample_2"</span>, <span class="st">"jaccard"</span><span class="op">)</span><span class="op">]</span>,</span>
 <span>              by <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_1"</span>, <span class="st">"sample_2"</span><span class="op">)</span>, suffixes <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"_sourmash"</span>, <span class="st">"_r"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">both</span><span class="op">$</span><span class="va">jaccard_sourmash</span> <span class="op">-</span> <span class="va">both</span><span class="op">$</span><span class="va">jaccard_r</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
@@ -495,7 +622,7 @@ output, add <code>distance = TRUE</code>.</p>
 </h2>
 <p>All plots are ggplots, with the plotted values in their
 <code>data</code> element:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_compare_plot.html">smash_compare_plot</a></span><span class="op">(</span><span class="va">cmp</span>, <span class="st">"angular_similarity"</span>, type <span class="op">=</span> <span class="st">"ordination"</span>,</span>
 <span>                        subject <span class="op">=</span> <span class="st">"host_subject_id"</span><span class="op">)</span></span>
 <span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave</a></span><span class="op">(</span><span class="st">"figs/pcoa_k31.pdf"</span>, <span class="va">p</span>, width <span class="op">=</span> <span class="fl">7</span>, height <span class="op">=</span> <span class="fl">5</span><span class="op">)</span></span>

@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">smash2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -143,7 +143,7 @@ metagenome”), <code>isolation_source</code>,
 </tr>
 <tr class="even">
 <td>Microbe</td>
-<td><code>Microbe</code></td>
+<td><code>Microbe, viral or environmental</code></td>
 <td>a cultured isolate</td>
 <td>
 <code>organism</code> (the isolate’s species, e.g. “Klebsiella
@@ -178,8 +178,28 @@ package also ships the run table for all 67 runs of the BioProject.
 <code><a href="../reference/smash_example.html">smash_example()</a></code> gives their paths, which stand in for
 <code>data/smash</code> and <code>data/PRJNA1556220_runs.csv</code>
 below.</p>
-<p>The example BioProject holds metagenomes only; the examples for
-isolates use small made-up tables, and are marked as such.</p>
+</div>
+<div class="section level3">
+<h3 id="the-isolate-example-data">The isolate example data<a class="anchor" aria-label="anchor" href="#the-isolate-example-data"></a>
+</h3>
+<p>smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337" class="external-link">PRJNA1570337</a>,
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject
+(<code>environmental swab</code>), and, for four subjects, the isolate
+recorded with the source <code>Bacterial Cell Iso</code>, collected
+before the others. They were sketched with
+<code><a href="https://bjklab.github.io/sra2lab/reference/smash_stream.html" class="external-link">sra2lab::smash_stream()</a></code> at k = 31 and k = 51, with scaled =
+100 to resolve strains (seed = 42, with abundances); the shipped
+sketches are filtered and downsampled as described in
+<code><a href="../articles/smash-aggregate.html">vignette("smash-aggregate")</a></code>.
+<code>smash_example("isolates")</code> and
+<code>smash_example("isolate_runs")</code> give their paths.</p>
+<p>Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.</p>
 </div>
 </div>
 <div class="section level2">
@@ -316,6 +336,68 @@ an isolate’s strain-level hashes across patients and environmental
 samples, in time order, shows where that strain was found, and when.</p>
 </div>
 <div class="section level2">
+<h2 id="isolates-the-hashes-of-a-strain">Isolates: the hashes of a strain<a class="anchor" aria-label="anchor" href="#isolates-the-hashes-of-a-strain"></a>
+</h2>
+<p>For isolates, the same plot shows which isolates share a strain, hash
+by hash. Take the <em>Enterococcus faecium</em> isolates of the isolate
+example data, eight from P007 and five from P011, at k = 51:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">isolates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_aggregate.html">smash_aggregate</a></span><span class="op">(</span><span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolates"</span><span class="op">)</span>,</span>
+<span>                            metadata <span class="op">=</span> <span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolate_runs"</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">51</span><span class="op">)</span></span>
+<span><span class="va">efm</span> <span class="op">&lt;-</span> <span class="va">isolates</span><span class="op">[</span><span class="va">isolates</span><span class="op">$</span><span class="va">species</span> <span class="op">==</span> <span class="st">"Enterococcus faecium"</span>, <span class="op">]</span></span></code></pre></div>
+<p>The shared hashes ranked by <code>select</code> are of little help
+here: most are in every isolate but one. Instead, label each hash by the
+isolates it is found in. P007’s isolates fall in two sets, seven
+collected in November and one from a stool swab three months later
+(<code><a href="../articles/smash-compare.html">vignette("smash-compare")</a></code> shows why these are two
+strains):</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">long</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_hashes.html">smash_hashes</a></span><span class="op">(</span><span class="va">efm</span>, keep <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"host_subject_id"</span>, <span class="st">"collection_date"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">long</span><span class="op">$</span><span class="va">set</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">host_subject_id</span> <span class="op">==</span> <span class="st">"P011"</span>, <span class="st">"P011"</span>,</span>
+<span>                   <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">collection_date</span> <span class="op">&lt;</span> <span class="fu"><a href="https://rdrr.io/r/base/as.Date.html" class="external-link">as.Date</a></span><span class="op">(</span><span class="st">"2025-01-01"</span><span class="op">)</span>,</span>
+<span>                          <span class="st">"P007 Nov"</span>, <span class="st">"P007 Feb"</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># for each hash: the sets of isolates it is found in, and in how many isolates</span></span>
+<span><span class="va">found_in</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">set</span>, <span class="va">long</span><span class="op">$</span><span class="va">hash</span>,</span>
+<span>                   <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sort.html" class="external-link">sort</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span>, collapse <span class="op">=</span> <span class="st">" + "</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">n_isolates</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">long</span><span class="op">$</span><span class="va">hash</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">found_in</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">found_in</span><span class="op">)</span></span>
+<span><span class="co">#&gt; found_in</span></span>
+<span><span class="co">#&gt;                   P007 Feb        P007 Feb + P007 Nov </span></span>
+<span><span class="co">#&gt;                        285                        169 </span></span>
+<span><span class="co">#&gt; P007 Feb + P007 Nov + P011            P007 Feb + P011 </span></span>
+<span><span class="co">#&gt;                       2324                        226 </span></span>
+<span><span class="co">#&gt;                   P007 Nov            P007 Nov + P011 </span></span>
+<span><span class="co">#&gt;                       1008                        298 </span></span>
+<span><span class="co">#&gt;                       P011 </span></span>
+<span><span class="co">#&gt;                        805</span></span></code></pre></div>
+<p>The largest group, more than 2,000 hashes, is in all three sets of
+isolates, mostly the species’ core genome. Hundreds are in one set only.
+Choose 15 of each kind, those in the most isolates:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">hashes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>hash <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">found_in</span><span class="op">)</span>, group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">found_in</span><span class="op">)</span>,</span>
+<span>                     n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/vector.html" class="external-link">as.vector</a></span><span class="op">(</span><span class="va">n_isolates</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">hashes</span><span class="op">$</span><span class="va">group</span><span class="op">[</span><span class="va">hashes</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="st">"P007 Feb + P007 Nov + P011"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"All"</span></span>
+<span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"All"</span>, <span class="st">"P007 Nov"</span>, <span class="st">"P007 Feb"</span>, <span class="st">"P011"</span><span class="op">)</span></span>
+<span><span class="va">hashes</span> <span class="op">&lt;-</span> <span class="va">hashes</span><span class="op">[</span><span class="va">hashes</span><span class="op">$</span><span class="va">group</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">groups</span>, <span class="op">]</span></span>
+<span><span class="va">hashes</span> <span class="op">&lt;-</span> <span class="va">hashes</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/order.html" class="external-link">order</a></span><span class="op">(</span><span class="op">-</span><span class="va">hashes</span><span class="op">$</span><span class="va">n</span>, <span class="va">hashes</span><span class="op">$</span><span class="va">hash</span><span class="op">)</span>, <span class="op">]</span></span>
+<span><span class="va">chosen</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/do.call.html" class="external-link">do.call</a></span><span class="op">(</span><span class="va">rbind</span>, <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">lapply</a></span><span class="op">(</span><span class="va">groups</span>, <span class="kw">function</span><span class="op">(</span><span class="va">g</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hashes</span><span class="op">[</span><span class="va">hashes</span><span class="op">$</span><span class="va">group</span> <span class="op">==</span> <span class="va">g</span>, <span class="op">]</span>, <span class="fl">15</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">chosen</span><span class="op">$</span><span class="va">group</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="va">chosen</span><span class="op">$</span><span class="va">group</span>, <span class="va">groups</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_heatmap.html">smash_heatmap</a></span><span class="op">(</span><span class="va">efm</span>, subject <span class="op">=</span> <span class="st">"host_subject_id"</span>, time <span class="op">=</span> <span class="st">"collection_date"</span>,</span>
+<span>              site <span class="op">=</span> <span class="st">"sample_source"</span>, hashes <span class="op">=</span> <span class="va">chosen</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"hash"</span>, <span class="st">"group"</span><span class="op">)</span><span class="op">]</span>,</span>
+<span>              top_n <span class="op">=</span> <span class="cn">Inf</span>, show_hash_labels <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+<p><img src="smash-heatmap_files/figure-html/strain-heatmap-1.png" class="r-plt" alt="Heatmap of k = 51 hashes of 13 Enterococcus faecium isolates from P007 and P011, in four row panels: hashes in all isolates, in P007's November isolates only, in P007's February isolate only, and in P011's isolates only." width="720"></p>
+<p>The hashes found only in P007’s November isolates are in all seven of
+them: the isolate collected first (<code>Bacterial Cell Iso</code>), the
+isolates from the subject’s throat, perirectal and stool swabs, and
+those from three environmental swabs over the following two weeks. The
+February stool isolate lacks them, and has hashes of its own; P011’s
+isolates share a set of their own. (<code>top_n = Inf</code> shows every
+chosen hash; by default only 50 are.)</p>
+</div>
+<div class="section level2">
 <h2 id="options">Options<a class="anchor" aria-label="anchor" href="#options"></a>
 </h2>
 <ul>
@@ -336,7 +418,7 @@ to draw.</li>
 <p>The result is a ggplot, with the plotted values in its
 <code>data</code> element, so it can be changed with <code>+</code> and
 saved with <code>ggsave()</code>:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_heatmap.html">smash_heatmap</a></span><span class="op">(</span><span class="va">sketches</span>, subject <span class="op">=</span> <span class="st">"host_subject_id"</span>,</span>
 <span>                   time <span class="op">=</span> <span class="st">"collection_date"</span>, site <span class="op">=</span> <span class="st">"sample_source"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">p</span><span class="op">$</span><span class="va">data</span><span class="op">)</span></span>

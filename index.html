@@ -21,7 +21,7 @@
 
     <a class="navbar-brand me-2" href="index.html">smash2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -109,7 +109,7 @@
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<p>The package ships sourmash signatures (k = 31 and k = 51) of 18 runs of BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220" class="external-link">PRJNA1556220</a> and the BioProject’s run table.</p>
+<p>The package ships sourmash signatures (k = 31 and k = 51) of 18 runs of BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220" class="external-link">PRJNA1556220</a> and the BioProject’s run table, and signatures of 30 bacterial isolates (six species, five subjects and their environmental swabs) from BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337" class="external-link">PRJNA1570337</a>, with its run table.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://bjklab.github.io/smash2lab/">smash2lab</a></span><span class="op">)</span></span>
 <span></span>
@@ -128,7 +128,16 @@
 <span><span class="fu"><a href="reference/smash_compare_plot.html">smash_compare_plot</a></span><span class="op">(</span><span class="va">cmp</span>, <span class="st">"angular_similarity"</span>, type <span class="op">=</span> <span class="st">"distribution"</span>,</span>
 <span>                   subject <span class="op">=</span> <span class="st">"host_subject_id"</span>, group <span class="op">=</span> <span class="st">"sample_source"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/smash_compare_plot.html">smash_compare_plot</a></span><span class="op">(</span><span class="va">cmp</span>, <span class="st">"angular_similarity"</span>, type <span class="op">=</span> <span class="st">"ordination"</span>,</span>
-<span>                   subject <span class="op">=</span> <span class="st">"host_subject_id"</span><span class="op">)</span></span></code></pre></div>
+<span>                   subject <span class="op">=</span> <span class="st">"host_subject_id"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># isolates: which are the same strain?</span></span>
+<span><span class="va">isolates</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/smash_aggregate.html">smash_aggregate</a></span><span class="op">(</span><span class="fu"><a href="reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolates"</span><span class="op">)</span>,</span>
+<span>                            metadata <span class="op">=</span> <span class="fu"><a href="reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolate_runs"</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">51</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/smash_timeline.html">smash_timeline</a></span><span class="op">(</span><span class="va">isolates</span>, color_var <span class="op">=</span> <span class="st">"species"</span><span class="op">)</span></span>
+<span><span class="va">iso_cmp</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/smash_compare.html">smash_compare</a></span><span class="op">(</span><span class="va">isolates</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/smash_compare_plot.html">smash_compare_plot</a></span><span class="op">(</span><span class="va">iso_cmp</span>, <span class="st">"max_containment_ani"</span>, type <span class="op">=</span> <span class="st">"network"</span>,</span>
+<span>                   subject <span class="op">=</span> <span class="st">"host_subject_id"</span>, shape <span class="op">=</span> <span class="st">"species"</span>,</span>
+<span>                   threshold <span class="op">=</span> <span class="fl">0.999</span>, layout <span class="op">=</span> <span class="st">"circle"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="vignettes">Vignettes<a class="anchor" aria-label="anchor" href="#vignettes"></a>

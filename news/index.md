@@ -1,5 +1,25 @@
 # Changelog
 
+## smash2lab 0.2.0
+
+- Example sourmash signatures of 30 bacterial isolates from BioProject
+  PRJNA1570337 (`smash_example("isolates")`,
+  `smash_example("isolate_runs")`), with worked isolate examples in
+  every vignette: genome sizes and sequencing-error filtering, isolate
+  timelines by species, the hashes that tell strains apart, and choosing
+  a strain-level ANI threshold.
+- `smash_compare_plot(type = "network", layout = "circle")` groups
+  samples around the circle by colour and shape (e.g. subject and
+  species), and places `sample_label`s outside it.
+- Long colour and shape legends in
+  [`smash_timeline()`](https://bjklab.github.io/smash2lab/reference/smash_timeline.md)
+  and
+  [`smash_compare_plot()`](https://bjklab.github.io/smash2lab/reference/smash_compare_plot.md)
+  wrap onto several rows;
+  [`smash_timeline()`](https://bjklab.github.io/smash2lab/reference/smash_timeline.md)
+  shows the sample-type legend only when isolates and metagenomes are
+  mixed.
+
 ## smash2lab 0.1.0
 
 - First version, following the design of sylph2lab, funprofiler2lab and

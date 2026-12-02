@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">smash2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -149,7 +149,7 @@ metagenome”), <code>isolation_source</code>,
 </tr>
 <tr class="even">
 <td>Microbe</td>
-<td><code>Microbe</code></td>
+<td><code>Microbe, viral or environmental</code></td>
 <td>a cultured isolate</td>
 <td>
 <code>organism</code> (the isolate’s species, e.g. “Klebsiella
@@ -184,8 +184,28 @@ package also ships the run table for all 67 runs of the BioProject.
 <code><a href="../reference/smash_example.html">smash_example()</a></code> gives their paths, which stand in for
 <code>data/smash</code> and <code>data/PRJNA1556220_runs.csv</code>
 below.</p>
-<p>The example BioProject holds metagenomes only; the examples for
-isolates use small made-up tables, and are marked as such.</p>
+</div>
+<div class="section level3">
+<h3 id="the-isolate-example-data">The isolate example data<a class="anchor" aria-label="anchor" href="#the-isolate-example-data"></a>
+</h3>
+<p>smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337" class="external-link">PRJNA1570337</a>,
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject
+(<code>environmental swab</code>), and, for four subjects, the isolate
+recorded with the source <code>Bacterial Cell Iso</code>, collected
+before the others. They were sketched with
+<code><a href="https://bjklab.github.io/sra2lab/reference/smash_stream.html" class="external-link">sra2lab::smash_stream()</a></code> at k = 31 and k = 51, with scaled =
+100 to resolve strains (seed = 42, with abundances); the shipped
+sketches are filtered and downsampled as described in
+<code><a href="../articles/smash-aggregate.html">vignette("smash-aggregate")</a></code>.
+<code>smash_example("isolates")</code> and
+<code>smash_example("isolate_runs")</code> give their paths.</p>
+<p>Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.</p>
 </div>
 </div>
 <div class="section level2">
@@ -378,13 +398,21 @@ sketches with abundances, <code>min_abundance = 2</code> drops them:</p>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max. </span></span>
 <span><span class="co">#&gt;  0.4638  0.6276  0.6944  0.6728  0.7334  0.7768</span></span></code></pre></div>
 <p>(The example sketches already had k-mers seen only once removed, so
-this removes those seen twice.) For isolate reads at moderate depth,
-<code>min_abundance = 2</code> to <code>5</code> works well; check
-<code>est_bp</code> against the species’ genome size. In metagenomes, a
-rare organism’s real k-mers can also be seen only once, so filtering
-trades sensitivity to rare organisms for less noise. Sketches made
-without abundances (<code>"noabund"</code>) cannot be filtered this way;
-sketch with abundances (the default in sra2lab) to keep the choice.</p>
+this removes those seen twice.) The effect is largest for isolates,
+sequenced deeply enough that each real k-mer of the genome is seen tens
+to hundreds of times. Before filtering, the sketches of the isolate
+example data estimated 25 to 55 Mb of sequence for genomes of 3 to 7 Mb;
+with <code>min_abundance = 2</code> that fell to 5 to 11 Mb, and with
+<code>min_abundance = 5</code> to 2.9 to 7.3 Mb, the genomes themselves,
+keeping only 6% to 16% of the hashes. (The isolate sketches shipped with
+smash2lab were filtered this way, at 5, before they were downsampled.)
+For isolate reads at moderate depth, <code>min_abundance = 2</code> to
+<code>5</code> works well; check <code>est_bp</code> against the
+species’ genome size. In metagenomes, a rare organism’s real k-mers can
+also be seen only once, so filtering trades sensitivity to rare
+organisms for less noise. Sketches made without abundances
+(<code>"noabund"</code>) cannot be filtered this way; sketch with
+abundances (the default in sra2lab) to keep the choice.</p>
 </div>
 <div class="section level2">
 <h2 id="downsample">Downsample<a class="anchor" aria-label="anchor" href="#downsample"></a>
@@ -446,8 +474,9 @@ joined by matching <code>sample_id</code> to the table’s
 <li>
 <strong><code>sample_type</code></strong> is <code>"isolate"</code>
 or <code>"metagenome"</code>. It is worked out from the metadata: the
-BioSample package (<code>BioSampleModel</code>: <code>"Microbe"</code>
-or <code>"Metagenome or environmental"</code>), else the run’s
+BioSample package (<code>BioSampleModel</code>:
+<code>"Microbe, viral or environmental"</code> or
+<code>"Metagenome or environmental"</code>), else the run’s
 <code>library_source</code> (<code>"GENOMIC"</code> or
 <code>"METAGENOMIC"</code>), else an <code>organism</code> ending in
 “metagenome”. Give <code>sample_type = "isolate"</code> or
@@ -490,6 +519,61 @@ packages would describe them:</p>
 <p>(These runs are really metagenomes; only the metadata is made up. The
 other example runs have no row in <code>meta</code>, hence the warning,
 suppressed here.)</p>
+<div class="section level3">
+<h3 id="an-isolate-bioproject">An isolate BioProject<a class="anchor" aria-label="anchor" href="#an-isolate-bioproject"></a>
+</h3>
+<p>The isolate example data come from a real Microbe BioProject. Its run
+table, from <code><a href="https://bjklab.github.io/sra2lab/reference/get_bioproject_runs.html" class="external-link">sra2lab::get_bioproject_runs()</a></code>, is used as it
+is:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">isolates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_aggregate.html">smash_aggregate</a></span><span class="op">(</span></span>
+<span>  <span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolates"</span><span class="op">)</span>,              <span class="co"># in a real analysis: "data/smash"</span></span>
+<span>  metadata <span class="op">=</span> <span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolate_runs"</span><span class="op">)</span>,  <span class="co"># "data/PRJNA1570337_runs.csv"</span></span>
+<span>  k <span class="op">=</span> <span class="fl">51</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">isolates</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"sample_id"</span>, <span class="st">"sample_type"</span>, <span class="st">"species"</span>, <span class="st">"sample_source"</span>,</span>
+<span>             <span class="st">"host_subject_id"</span>, <span class="st">"collection_date"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># A tibble: 30 × 6</span></span></span>
+<span><span class="co">#&gt;    sample_id   sample_type species sample_source host_subject_id collection_date</span></span>
+<span><span class="co">#&gt;    <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>       <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           <span style="color: #949494; font-style: italic;">&lt;date&gt;</span>         </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 1</span> SRR42080112 isolate     Pseudo… environmenta… P007            2024-11-08     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 2</span> SRR42080113 isolate     Pseudo… Stool Swab    P007            2025-02-17     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 3</span> SRR42080114 isolate     Entero… Stool Swab    P011            2025-03-10     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 4</span> SRR42080127 isolate     Klebsi… environmenta… P005            2024-10-20     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 5</span> SRR42080143 isolate     Pseudo… environmenta… P008            2024-12-08     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 6</span> SRR42080165 isolate     Staphy… environmenta… P027            2025-10-14     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 7</span> SRR42080179 isolate     Escher… Stool Swab    P005            2024-10-18     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 8</span> SRR42080180 isolate     Staphy… throat swab   P008            2024-12-06     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;"> 9</span> SRR42080197 isolate     Entero… environmenta… P011            2025-02-28     </span></span>
+<span><span class="co">#&gt; <span style="color: #BCBCBC;">10</span> SRR42080207 isolate     Entero… Bacterial Ce… P011            2025-02-20     </span></span>
+<span><span class="co">#&gt; <span style="color: #949494;"># ℹ 20 more rows</span></span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">isolates</span><span class="op">$</span><span class="va">species</span>, <span class="va">isolates</span><span class="op">$</span><span class="va">host_subject_id</span><span class="op">)</span></span>
+<span><span class="co">#&gt;                         </span></span>
+<span><span class="co">#&gt;                          P005 P007 P008 P011 P027</span></span>
+<span><span class="co">#&gt;   Enterococcus faecium      0    8    0    5    0</span></span>
+<span><span class="co">#&gt;   Escherichia coli          1    0    0    0    0</span></span>
+<span><span class="co">#&gt;   Klebsiella aerogenes      4    0    0    0    0</span></span>
+<span><span class="co">#&gt;   Pseudomonas aeruginosa    0    3    1    0    0</span></span>
+<span><span class="co">#&gt;   Staphylococcus aureus     0    0    4    0    4</span></span></code></pre></div>
+<p>Every sketch is an <code>"isolate"</code> (the BioSample package is
+Microbe), with its species from <code>organism</code> and its source
+from <code>isolation_source</code>. This run table also has a column of
+its own named <code>sample_type</code> (an SRA attribute, here
+<code>"missing"</code>); like any metadata column whose name smash2lab
+uses, it is kept as <code>sample_type_metadata</code>.</p>
+<p>For an isolate, <code>est_bp</code> estimates the size of its genome.
+The median for each species is close to its known genome size (about 3
+Mb for <em>Enterococcus faecium</em> and <em>Staphylococcus aureus</em>,
+5 Mb for <em>Escherichia coli</em> and <em>Klebsiella aerogenes</em>, 7
+Mb for <em>Pseudomonas aeruginosa</em>):</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">isolates</span><span class="op">$</span><span class="va">est_bp</span>, <span class="va">isolates</span><span class="op">$</span><span class="va">species</span>, <span class="va">median</span><span class="op">)</span> <span class="op">/</span> <span class="fl">1e6</span>, <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="co">#&gt;   Enterococcus faecium       Escherichia coli   Klebsiella aerogenes </span></span>
+<span><span class="co">#&gt;                   3.15                   5.03                   5.48 </span></span>
+<span><span class="co">#&gt; Pseudomonas aeruginosa  Staphylococcus aureus </span></span>
+<span><span class="co">#&gt;                   6.96                   3.03</span></span></code></pre></div>
+<p>which shows the sketches are of single genomes, cleaned of sequencing
+errors (<a href="#drop-k-mers-from-sequencing-errors">above</a>).</p>
 <p>A few more things to know:</p>
 <ul>
 <li>For <code><a href="https://bjklab.github.io/sra2lab/reference/local_reads.html" class="external-link">sra2lab::smash_local()</a></code> signatures, or your own
@@ -503,6 +587,7 @@ drop data.</li>
 <li>Metadata columns that share a name with a smash2lab column get the
 suffix <code>_metadata</code>.</li>
 </ul>
+</div>
 <div class="section level3">
 <h3 id="sample-ids-from-other-file-names">Sample IDs from other file names<a class="anchor" aria-label="anchor" href="#sample-ids-from-other-file-names"></a>
 </h3>
@@ -510,7 +595,7 @@ suffix <code>_metadata</code>.</li>
 (set with <code>sourmash sketch --name</code>) as their ID, or failing
 that the file name. To take the ID from elsewhere in the path, pass a
 regular expression with <code>sample_pattern</code>:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sketches</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_aggregate.html">smash_aggregate</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Sys.glob.html" class="external-link">Sys.glob</a></span><span class="op">(</span><span class="st">"results/*/sketch.sig.gz"</span><span class="op">)</span>,</span>
 <span>  sample_pattern <span class="op">=</span> <span class="st">"(?&lt;=results/)[^/]+"</span></span>
@@ -524,7 +609,7 @@ regular expression with <code>sample_pattern</code>:</p>
 not fit a CSV file; save the tibble as an <code>.rds</code> file, and
 the long table of hashes as CSV if you need it elsewhere (the hashes
 stay exact, as text):</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS</a></span><span class="op">(</span><span class="va">sketches</span>, <span class="st">"data/smash_sketches_k31.rds"</span><span class="op">)</span></span>
 <span><span class="fu">readr</span><span class="fu">::</span><span class="fu"><a href="https://readr.tidyverse.org/reference/write_delim.html" class="external-link">write_csv</a></span><span class="op">(</span><span class="fu"><a href="../reference/smash_hashes.html">smash_hashes</a></span><span class="op">(</span><span class="va">sketches</span><span class="op">)</span>, <span class="st">"data/smash_hashes_k31.csv.gz"</span><span class="op">)</span></span></code></pre></div>
 </div>

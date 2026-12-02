@@ -62,7 +62,7 @@ BioProject used, the two packages that
 | BioSample package | `BioSampleModel` | What was sequenced | Key attributes |
 |----|----|----|----|
 | Metagenome or environmental | `Metagenome or environmental` | a specimen’s whole microbial community | `organism` (a metagenome type, e.g. “human gut metagenome”), `isolation_source`, `host_subject_id`, `collection_date` |
-| Microbe | `Microbe` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
+| Microbe | `Microbe, viral or environmental` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
 
 [`smash_aggregate()`](https://bjklab.github.io/smash2lab/reference/smash_aggregate.md)
 uses these to record, for every sketch, whether it is of an isolate or a
@@ -94,8 +94,29 @@ ships the run table for all 67 runs of the BioProject.
 gives their paths, which stand in for `data/smash` and
 `data/PRJNA1556220_runs.csv` below.
 
-The example BioProject holds metagenomes only; the examples for isolates
-use small made-up tables, and are marked as such.
+### The isolate example data
+
+smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject
+[PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337),
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject (`environmental swab`),
+and, for four subjects, the isolate recorded with the source
+`Bacterial Cell Iso`, collected before the others. They were sketched
+with
+[`sra2lab::smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.html)
+at k = 31 and k = 51, with scaled = 100 to resolve strains (seed = 42,
+with abundances); the shipped sketches are filtered and downsampled as
+described in
+[`vignette("smash-aggregate")`](https://bjklab.github.io/smash2lab/articles/smash-aggregate.md).
+`smash_example("isolates")` and `smash_example("isolate_runs")` give
+their paths.
+
+Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.
 
 ## The sketches
 
@@ -257,6 +278,86 @@ or all six of the subject’s samples, across stool and perirectal swabs
 and ten days. In a transmission study, the same plot of an isolate’s
 strain-level hashes across patients and environmental samples, in time
 order, shows where that strain was found, and when.
+
+## Isolates: the hashes of a strain
+
+For isolates, the same plot shows which isolates share a strain, hash by
+hash. Take the *Enterococcus faecium* isolates of the isolate example
+data, eight from P007 and five from P011, at k = 51:
+
+``` r
+
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+efm <- isolates[isolates$species == "Enterococcus faecium", ]
+```
+
+The shared hashes ranked by `select` are of little help here: most are
+in every isolate but one. Instead, label each hash by the isolates it is
+found in. P007’s isolates fall in two sets, seven collected in November
+and one from a stool swab three months later
+([`vignette("smash-compare")`](https://bjklab.github.io/smash2lab/articles/smash-compare.md)
+shows why these are two strains):
+
+``` r
+
+long <- smash_hashes(efm, keep = c("host_subject_id", "collection_date"))
+long$set <- ifelse(long$host_subject_id == "P011", "P011",
+                   ifelse(long$collection_date < as.Date("2025-01-01"),
+                          "P007 Nov", "P007 Feb"))
+
+# for each hash: the sets of isolates it is found in, and in how many isolates
+found_in <- tapply(long$set, long$hash,
+                   function(x) paste(sort(unique(x)), collapse = " + "))
+n_isolates <- table(long$hash)[names(found_in)]
+table(found_in)
+#> found_in
+#>                   P007 Feb        P007 Feb + P007 Nov 
+#>                        285                        169 
+#> P007 Feb + P007 Nov + P011            P007 Feb + P011 
+#>                       2324                        226 
+#>                   P007 Nov            P007 Nov + P011 
+#>                       1008                        298 
+#>                       P011 
+#>                        805
+```
+
+The largest group, more than 2,000 hashes, is in all three sets of
+isolates, mostly the species’ core genome. Hundreds are in one set only.
+Choose 15 of each kind, those in the most isolates:
+
+``` r
+
+hashes <- data.frame(hash = names(found_in), group = as.vector(found_in),
+                     n = as.vector(n_isolates))
+hashes$group[hashes$group == "P007 Feb + P007 Nov + P011"] <- "All"
+groups <- c("All", "P007 Nov", "P007 Feb", "P011")
+hashes <- hashes[hashes$group %in% groups, ]
+hashes <- hashes[order(-hashes$n, hashes$hash), ]
+chosen <- do.call(rbind, lapply(groups, function(g)
+  head(hashes[hashes$group == g, ], 15)))
+chosen$group <- factor(chosen$group, groups)
+```
+
+``` r
+
+smash_heatmap(efm, subject = "host_subject_id", time = "collection_date",
+              site = "sample_source", hashes = chosen[, c("hash", "group")],
+              top_n = Inf, show_hash_labels = FALSE)
+```
+
+![Heatmap of k = 51 hashes of 13 Enterococcus faecium isolates from P007
+and P011, in four row panels: hashes in all isolates, in P007's November
+isolates only, in P007's February isolate only, and in P011's isolates
+only.](smash-heatmap_files/figure-html/strain-heatmap-1.png)
+
+The hashes found only in P007’s November isolates are in all seven of
+them: the isolate collected first (`Bacterial Cell Iso`), the isolates
+from the subject’s throat, perirectal and stool swabs, and those from
+three environmental swabs over the following two weeks. The February
+stool isolate lacks them, and has hashes of its own; P011’s isolates
+share a set of their own. (`top_n = Inf` shows every chosen hash; by
+default only 50 are.)
 
 ## Options
 

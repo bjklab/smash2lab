@@ -68,7 +68,7 @@ BioProject used, the two packages that
 | BioSample package | `BioSampleModel` | What was sequenced | Key attributes |
 |----|----|----|----|
 | Metagenome or environmental | `Metagenome or environmental` | a specimen’s whole microbial community | `organism` (a metagenome type, e.g. “human gut metagenome”), `isolation_source`, `host_subject_id`, `collection_date` |
-| Microbe | `Microbe` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
+| Microbe | `Microbe, viral or environmental` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
 
 [`smash_aggregate()`](https://bjklab.github.io/smash2lab/reference/smash_aggregate.md)
 uses these to record, for every sketch, whether it is of an isolate or a
@@ -100,8 +100,29 @@ ships the run table for all 67 runs of the BioProject.
 gives their paths, which stand in for `data/smash` and
 `data/PRJNA1556220_runs.csv` below.
 
-The example BioProject holds metagenomes only; the examples for isolates
-use small made-up tables, and are marked as such.
+### The isolate example data
+
+smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject
+[PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337),
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject (`environmental swab`),
+and, for four subjects, the isolate recorded with the source
+`Bacterial Cell Iso`, collected before the others. They were sketched
+with
+[`sra2lab::smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.html)
+at k = 31 and k = 51, with scaled = 100 to resolve strains (seed = 42,
+with abundances); the shipped sketches are filtered and downsampled as
+described in
+[`vignette("smash-aggregate")`](https://bjklab.github.io/smash2lab/articles/smash-aggregate.md).
+`smash_example("isolates")` and `smash_example("isolate_runs")` give
+their paths.
+
+Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.
 
 ## Read the signatures
 
@@ -249,13 +270,20 @@ summary(filtered$n_hashes / filtered$n_hashes_sketch)
 ```
 
 (The example sketches already had k-mers seen only once removed, so this
-removes those seen twice.) For isolate reads at moderate depth,
-`min_abundance = 2` to `5` works well; check `est_bp` against the
-species’ genome size. In metagenomes, a rare organism’s real k-mers can
-also be seen only once, so filtering trades sensitivity to rare
-organisms for less noise. Sketches made without abundances (`"noabund"`)
-cannot be filtered this way; sketch with abundances (the default in
-sra2lab) to keep the choice.
+removes those seen twice.) The effect is largest for isolates, sequenced
+deeply enough that each real k-mer of the genome is seen tens to
+hundreds of times. Before filtering, the sketches of the isolate example
+data estimated 25 to 55 Mb of sequence for genomes of 3 to 7 Mb; with
+`min_abundance = 2` that fell to 5 to 11 Mb, and with
+`min_abundance = 5` to 2.9 to 7.3 Mb, the genomes themselves, keeping
+only 6% to 16% of the hashes. (The isolate sketches shipped with
+smash2lab were filtered this way, at 5, before they were downsampled.)
+For isolate reads at moderate depth, `min_abundance = 2` to `5` works
+well; check `est_bp` against the species’ genome size. In metagenomes, a
+rare organism’s real k-mers can also be seen only once, so filtering
+trades sensitivity to rare organisms for less noise. Sketches made
+without abundances (`"noabund"`) cannot be filtered this way; sketch
+with abundances (the default in sra2lab) to keep the choice.
 
 ## Downsample
 
@@ -319,11 +347,11 @@ Three columns describe what was sketched:
 
 - **`sample_type`** is `"isolate"` or `"metagenome"`. It is worked out
   from the metadata: the BioSample package (`BioSampleModel`:
-  `"Microbe"` or `"Metagenome or environmental"`), else the run’s
-  `library_source` (`"GENOMIC"` or `"METAGENOMIC"`), else an `organism`
-  ending in “metagenome”. Give `sample_type = "isolate"` or
-  `"metagenome"` to set it for all samples, or the name of a column of
-  your own.
+  `"Microbe, viral or environmental"` or
+  `"Metagenome or environmental"`), else the run’s `library_source`
+  (`"GENOMIC"` or `"METAGENOMIC"`), else an `organism` ending in
+  “metagenome”. Give `sample_type = "isolate"` or `"metagenome"` to set
+  it for all samples, or the name of a column of your own.
 - **`species`** is the isolate’s species: the `organism` of a Microbe
   BioSample (or another column, with `species = "maldi_id"`, say). It is
   `NA` for metagenomes, whose `organism` is a metagenome type.
@@ -361,6 +389,70 @@ mixed[mixed$sample_id %in% meta$run_accession,
 (These runs are really metagenomes; only the metadata is made up. The
 other example runs have no row in `meta`, hence the warning, suppressed
 here.)
+
+### An isolate BioProject
+
+The isolate example data come from a real Microbe BioProject. Its run
+table, from
+[`sra2lab::get_bioproject_runs()`](https://bjklab.github.io/sra2lab/reference/get_bioproject_runs.html),
+is used as it is:
+
+``` r
+
+isolates <- smash_aggregate(
+  smash_example("isolates"),              # in a real analysis: "data/smash"
+  metadata = smash_example("isolate_runs"),  # "data/PRJNA1570337_runs.csv"
+  k = 51
+)
+isolates[, c("sample_id", "sample_type", "species", "sample_source",
+             "host_subject_id", "collection_date")]
+#> # A tibble: 30 × 6
+#>    sample_id   sample_type species sample_source host_subject_id collection_date
+#>    <chr>       <chr>       <chr>   <chr>         <chr>           <date>         
+#>  1 SRR42080112 isolate     Pseudo… environmenta… P007            2024-11-08     
+#>  2 SRR42080113 isolate     Pseudo… Stool Swab    P007            2025-02-17     
+#>  3 SRR42080114 isolate     Entero… Stool Swab    P011            2025-03-10     
+#>  4 SRR42080127 isolate     Klebsi… environmenta… P005            2024-10-20     
+#>  5 SRR42080143 isolate     Pseudo… environmenta… P008            2024-12-08     
+#>  6 SRR42080165 isolate     Staphy… environmenta… P027            2025-10-14     
+#>  7 SRR42080179 isolate     Escher… Stool Swab    P005            2024-10-18     
+#>  8 SRR42080180 isolate     Staphy… throat swab   P008            2024-12-06     
+#>  9 SRR42080197 isolate     Entero… environmenta… P011            2025-02-28     
+#> 10 SRR42080207 isolate     Entero… Bacterial Ce… P011            2025-02-20     
+#> # ℹ 20 more rows
+table(isolates$species, isolates$host_subject_id)
+#>                         
+#>                          P005 P007 P008 P011 P027
+#>   Enterococcus faecium      0    8    0    5    0
+#>   Escherichia coli          1    0    0    0    0
+#>   Klebsiella aerogenes      4    0    0    0    0
+#>   Pseudomonas aeruginosa    0    3    1    0    0
+#>   Staphylococcus aureus     0    0    4    0    4
+```
+
+Every sketch is an `"isolate"` (the BioSample package is Microbe), with
+its species from `organism` and its source from `isolation_source`. This
+run table also has a column of its own named `sample_type` (an SRA
+attribute, here `"missing"`); like any metadata column whose name
+smash2lab uses, it is kept as `sample_type_metadata`.
+
+For an isolate, `est_bp` estimates the size of its genome. The median
+for each species is close to its known genome size (about 3 Mb for
+*Enterococcus faecium* and *Staphylococcus aureus*, 5 Mb for
+*Escherichia coli* and *Klebsiella aerogenes*, 7 Mb for *Pseudomonas
+aeruginosa*):
+
+``` r
+
+round(tapply(isolates$est_bp, isolates$species, median) / 1e6, 2)
+#>   Enterococcus faecium       Escherichia coli   Klebsiella aerogenes 
+#>                   3.15                   5.03                   5.48 
+#> Pseudomonas aeruginosa  Staphylococcus aureus 
+#>                   6.96                   3.03
+```
+
+which shows the sketches are of single genomes, cleaned of sequencing
+errors ([above](#drop-k-mers-from-sequencing-errors)).
 
 A few more things to know:
 

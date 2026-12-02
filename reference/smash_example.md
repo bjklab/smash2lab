@@ -12,15 +12,16 @@ funprofiler2lab and rgi2lab packages.
 ## Usage
 
 ``` r
-smash_example(which = c("signatures", "runs"))
+smash_example(which = c("signatures", "runs", "isolates", "isolate_runs"))
 ```
 
 ## Arguments
 
 - which:
 
-  `"signatures"` for the directory of signature files, or `"runs"` for
-  the run table (CSV).
+  `"signatures"` for the directory of metagenome signature files,
+  `"runs"` for their run table (CSV), `"isolates"` for the directory of
+  isolate signature files, or `"isolate_runs"` for their run table.
 
 ## Value
 
@@ -38,6 +39,18 @@ scaled = 10000 (as `smash_aggregate(downsample = 10000)` would), and are
 named, as sra2lab names signatures, for their parameters (e.g.
 `SRR41520862_k31_scale10000_seed42_abund.sig.gz`). The scripts that made
 them are in the package's GitHub repository, under `data-raw/`.
+
+smash2lab also ships signatures of 30 cultured bacterial isolates from
+BioProject [PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337)
+("Bacterial isolates from human subjects with a history of MDRO
+infection and their healthcare environment"): isolates of six species
+from the throat, stool and perirectal swabs of five subjects and from
+swabs of their rooms, and the run table for all 239 runs of the
+BioProject (all isolates, BioSample package "Microbe"). They were
+sketched at k = 31 and k = 51, scaled = 100 (seed = 42, with
+abundances); the shipped sketches keep only hashes seen at least five
+times and are downsampled to scaled = 1000 (e.g.
+`SRR42080300_k51_scale1000_seed42_abund.sig.gz`).
 
 ## Examples
 
@@ -83,4 +96,9 @@ list.files(smash_example("signatures"))
 #> [36] "SRR41520919_k51_scale10000_seed42_abund.sig.gz"
 smash_example("runs")
 #> [1] "/home/runner/work/_temp/Library/smash2lab/extdata/PRJNA1556220_runs.csv"
+
+smash_example("isolates")
+#> [1] "/home/runner/work/_temp/Library/smash2lab/extdata/smash_isolates"
+smash_example("isolate_runs")
+#> [1] "/home/runner/work/_temp/Library/smash2lab/extdata/PRJNA1570337_runs.csv"
 ```

@@ -167,7 +167,7 @@ The steps are:
       `"isolate"` (a cultured microbe) or `"metagenome"`. With
       `sample_type = NULL` (the default) it is worked out from the
       metadata: the BioSample package (`BioSampleModel` in an sra2lab
-      run table: `"Microbe"` for an isolate,
+      run table: `"Microbe, viral or environmental"` for an isolate,
       `"Metagenome or environmental"` for a metagenome), else
       `library_source` (`"GENOMIC"` or `"METAGENOMIC"`), else an
       `organism` ending in "metagenome". Give a column name to use your
@@ -253,13 +253,20 @@ sketches[, c("sample_id", "sample_type", "sample_source", "k",
 #> 17 SRR41520902 metagenome  Stool Swab         51           22544    22544
 #> 18 SRR41520919 metagenome  Axilla Swab        51            2017     2017
 
-if (FALSE) { # \dontrun{
 # isolates from a Microbe BioProject: species and source are joined
-isolates <- smash_aggregate("data/smash",
-                            metadata = "data/PRJNA000000_runs.csv",
-                            k = 31, min_abundance = 2)
-table(isolates$species)
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"),
+                            k = 51)
+table(isolates$species, isolates$host_subject_id)
+#>                         
+#>                          P005 P007 P008 P011 P027
+#>   Enterococcus faecium      0    8    0    5    0
+#>   Escherichia coli          1    0    0    0    0
+#>   Klebsiella aerogenes      4    0    0    0    0
+#>   Pseudomonas aeruginosa    0    3    1    0    0
+#>   Staphylococcus aureus     0    0    4    0    4
 
+if (FALSE) { # \dontrun{
 # local reads, with sample metadata keyed by specimen ID
 sketches <- smash_aggregate("data/smash", metadata = "tabs/specimens.csv",
                             metadata_id = "specimen_id",

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">smash2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -42,6 +42,13 @@
     </div>
 
     <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.2.0" id="smash2lab-020">smash2lab 0.2.0<a class="anchor" aria-label="anchor" href="#smash2lab-020"></a></h2>
+<ul><li>Example sourmash signatures of 30 bacterial isolates from BioProject PRJNA1570337 (<code>smash_example("isolates")</code>, <code>smash_example("isolate_runs")</code>), with worked isolate examples in every vignette: genome sizes and sequencing-error filtering, isolate timelines by species, the hashes that tell strains apart, and choosing a strain-level ANI threshold.</li>
+<li>
+<code>smash_compare_plot(type = "network", layout = "circle")</code> groups samples around the circle by colour and shape (e.g. subject and species), and places <code>sample_label</code>s outside it.</li>
+<li>Long colour and shape legends in <code><a href="../reference/smash_timeline.html">smash_timeline()</a></code> and <code><a href="../reference/smash_compare_plot.html">smash_compare_plot()</a></code> wrap onto several rows; <code><a href="../reference/smash_timeline.html">smash_timeline()</a></code> shows the sample-type legend only when isolates and metagenomes are mixed.</li>
+</ul></div>
+    <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="smash2lab-010">smash2lab 0.1.0<a class="anchor" aria-label="anchor" href="#smash2lab-010"></a></h2>
 <ul><li>First version, following the design of sylph2lab, funprofiler2lab and rgi2lab, for sourmash sketches of cultured isolates and of metagenomes:
 <ul><li>
@@ -60,7 +67,8 @@
 <li>Example sourmash signatures of 18 runs and the run table from BioProject PRJNA1556220 (<code><a href="../reference/smash_example.html">smash_example()</a></code>), the runs of the sylph2lab, funprofiler2lab and rgi2lab examples.</li>
 <li>A pkgdown website, <a href="https://bjklab.github.io/smash2lab/" class="uri">https://bjklab.github.io/smash2lab/</a>, built and deployed to the <code>gh-pages</code> branch by a GitHub Actions workflow on every push to <code>main</code>.</li>
 </ul></div>
-  </main></div>
+  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside></div>
 
 
     <footer><div class="pkgdown-footer-left">

@@ -71,7 +71,7 @@ BioProject used, the two packages that
 | BioSample package | `BioSampleModel` | What was sequenced | Key attributes |
 |----|----|----|----|
 | Metagenome or environmental | `Metagenome or environmental` | a specimen’s whole microbial community | `organism` (a metagenome type, e.g. “human gut metagenome”), `isolation_source`, `host_subject_id`, `collection_date` |
-| Microbe | `Microbe` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
+| Microbe | `Microbe, viral or environmental` | a cultured isolate | `organism` (the isolate’s species, e.g. “Klebsiella pneumoniae”), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
 
 [`smash_aggregate()`](https://bjklab.github.io/smash2lab/reference/smash_aggregate.md)
 uses these to record, for every sketch, whether it is of an isolate or a
@@ -103,8 +103,29 @@ ships the run table for all 67 runs of the BioProject.
 gives their paths, which stand in for `data/smash` and
 `data/PRJNA1556220_runs.csv` below.
 
-The example BioProject holds metagenomes only; the examples for isolates
-use small made-up tables, and are marked as such.
+### The isolate example data
+
+smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject
+[PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337),
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject (`environmental swab`),
+and, for four subjects, the isolate recorded with the source
+`Bacterial Cell Iso`, collected before the others. They were sketched
+with
+[`sra2lab::smash_stream()`](https://bjklab.github.io/sra2lab/reference/smash_stream.html)
+at k = 31 and k = 51, with scaled = 100 to resolve strains (seed = 42,
+with abundances); the shipped sketches are filtered and downsampled as
+described in
+[`vignette("smash-aggregate")`](https://bjklab.github.io/smash2lab/articles/smash-aggregate.md).
+`smash_example("isolates")` and `smash_example("isolate_runs")` give
+their paths.
+
+Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.
 
 ## Compare every pair of samples
 
@@ -361,6 +382,138 @@ candidate transmissions; check their dates (`collection_date_1`,
 and their shared hashes with
 [`smash_heatmap()`](https://bjklab.github.io/smash2lab/reference/smash_heatmap.md)
 ([`vignette("smash-heatmap")`](https://bjklab.github.io/smash2lab/articles/smash-heatmap.md)).
+
+### The isolate example data
+
+Here are those steps on the isolate example data: 30 isolates of six
+species from five subjects, sketched at k = 51 and cleaned of sequencing
+errors (see
+[`vignette("smash-aggregate")`](https://bjklab.github.io/smash2lab/articles/smash-aggregate.md)):
+
+``` r
+
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+iso_cmp <- smash_compare(isolates)
+
+# each pair once, isolates of the same species
+same_species <- iso_cmp[iso_cmp$species_1 == iso_cmp$species_2 &
+                          iso_cmp$sample_1 < iso_cmp$sample_2, ]
+same_species$same_subject <-
+  same_species$host_subject_id_1 == same_species$host_subject_id_2
+aggregate(max_containment_ani ~ species_1 + same_subject, same_species,
+          function(x) round(c(pairs = length(x), min = min(x),
+                              median = median(x), max = max(x)), 4))
+#>                species_1 same_subject max_containment_ani.pairs
+#> 1   Enterococcus faecium        FALSE                   40.0000
+#> 2 Pseudomonas aeruginosa        FALSE                    3.0000
+#> 3  Staphylococcus aureus        FALSE                   16.0000
+#> 4   Enterococcus faecium         TRUE                   38.0000
+#> 5   Klebsiella aerogenes         TRUE                    6.0000
+#> 6 Pseudomonas aeruginosa         TRUE                    3.0000
+#> 7  Staphylococcus aureus         TRUE                   12.0000
+#>   max_containment_ani.min max_containment_ani.median max_containment_ani.max
+#> 1                  0.9941                     0.9952                  0.9965
+#> 2                  0.9940                     0.9940                  0.9946
+#> 3                  0.9981                     0.9982                  0.9988
+#> 4                  0.9959                     0.9991                  0.9999
+#> 5                  0.9998                     0.9998                  0.9999
+#> 6                  0.9999                     1.0000                  1.0000
+#> 7                  0.9993                     0.9996                  0.9999
+```
+
+Isolates of different species are far apart (ANI below 0.91, so not in
+the table). Within a species, pairs from the same subject have ANI of
+0.999 or more: all of them for *Klebsiella aerogenes*, *Pseudomonas
+aeruginosa* and *Staphylococcus aureus*, and most for *Enterococcus
+faecium* (the exceptions are below). But pairs from *different* subjects
+are close too: *Staphylococcus aureus* from P008 and P027 at 0.998, and
+*Enterococcus faecium* from P007 and P011 at 0.994 to 0.997, as expected
+of hospital-adapted lineages. A cutoff of 0.995 would call many of them
+the same strain; in these data, 0.999 separates the pairs within
+subjects from those between them. The distributions show this, per
+species:
+
+``` r
+
+smash_compare_plot(iso_cmp, "max_containment_ani", type = "distribution",
+                   subject = "host_subject_id", group = "species",
+                   threshold = 0.999)
+```
+
+![Histograms of max containment ANI between pairs of isolates of the
+same species, one panel per species, split by same or different subject,
+with a dashed line at
+0.999.](smash-compare_files/figure-html/iso-distribution-1.png)
+
+Choose a strain threshold from such distributions, for each species,
+rather than from a rule of thumb. The network joins isolates at that
+threshold, labelled by source:
+
+``` r
+
+smash_compare_plot(iso_cmp, "max_containment_ani", type = "network",
+                   subject = "host_subject_id", shape = "species",
+                   threshold = 0.999, layout = "circle",
+                   sample_label = "sample_source")
+```
+
+![Network of 30 isolates in a circle, coloured by subject and shaped by
+species, with lines joining pairs with max containment ANI of at least
+0.999.](smash-compare_files/figure-html/iso-network-1.png)
+
+``` r
+
+strain_pairs <- same_species[same_species$max_containment_ani >= 0.999, ]
+table(strain_pairs$host_subject_id_1, strain_pairs$species_1)
+#>       
+#>        Enterococcus faecium Klebsiella aerogenes Pseudomonas aeruginosa
+#>   P005                    0                    6                      0
+#>   P007                   18                    0                      3
+#>   P008                    0                    0                      0
+#>   P011                    6                    0                      0
+#>   P027                    0                    0                      0
+#>       
+#>        Staphylococcus aureus
+#>   P005                     0
+#>   P007                     0
+#>   P008                     6
+#>   P011                     0
+#>   P027                     6
+```
+
+All 45 pairs at 0.999 or more are within a subject, so these isolates
+show no transmission between the five subjects. Within subjects, they
+show spread to the environment. P007’s *Enterococcus faecium* from the
+first isolate, from the subject’s throat, perirectal and stool swabs,
+and from environmental swabs over two weeks in November, are one strain
+(ANI of 0.9989 or more between every pair, 18 of the 21 pairs at 0.999
+or more); the subject’s stool isolate three months later is not (ANI of
+at most 0.997 to any other isolate), a different strain, about as far
+from P007’s earlier isolates as from P011’s. P011’s throat isolate, too,
+is a little apart from the subject’s other four (ANI of 0.998 to 0.999):
+
+``` r
+
+feb <- iso_cmp[iso_cmp$sample_1 == "SRR42080285" &
+                 iso_cmp$species_2 == "Enterococcus faecium", ]
+head(feb[order(-feb$max_containment_ani),
+         c("sample_2", "host_subject_id_2", "sample_source_2",
+           "collection_date_2", "max_containment_ani")])
+#> # A tibble: 6 × 5
+#>   sample_2    host_subject_id_2 sample_source_2    collection_date_2
+#>   <chr>       <chr>             <chr>              <date>           
+#> 1 SRR42080207 P011              Bacterial Cell Iso 2025-02-20       
+#> 2 SRR42080279 P011              throat swab        2025-03-04       
+#> 3 SRR42080290 P007              environmental swab 2024-11-10       
+#> 4 SRR42080287 P007              throat swab        2024-11-14       
+#> 5 SRR42080293 P007              Perirectal Swab    2024-11-08       
+#> 6 SRR42080266 P007              environmental swab 2024-11-16       
+#> # ℹ 1 more variable: max_containment_ani <dbl>
+```
+
+[`vignette("smash-heatmap")`](https://bjklab.github.io/smash2lab/articles/smash-heatmap.md)
+shows the hashes that tell these strains apart.
 
 ## Using sourmash compare
 

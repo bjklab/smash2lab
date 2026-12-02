@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">smash2lab</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -144,7 +144,7 @@ metagenome”), <code>isolation_source</code>,
 </tr>
 <tr class="even">
 <td>Microbe</td>
-<td><code>Microbe</code></td>
+<td><code>Microbe, viral or environmental</code></td>
 <td>a cultured isolate</td>
 <td>
 <code>organism</code> (the isolate’s species, e.g. “Klebsiella
@@ -179,8 +179,28 @@ package also ships the run table for all 67 runs of the BioProject.
 <code><a href="../reference/smash_example.html">smash_example()</a></code> gives their paths, which stand in for
 <code>data/smash</code> and <code>data/PRJNA1556220_runs.csv</code>
 below.</p>
-<p>The example BioProject holds metagenomes only; the examples for
-isolates use small made-up tables, and are marked as such.</p>
+</div>
+<div class="section level3">
+<h3 id="the-isolate-example-data">The isolate example data<a class="anchor" aria-label="anchor" href="#the-isolate-example-data"></a>
+</h3>
+<p>smash2lab also ships sourmash signatures of 30 cultured bacterial
+isolates from BioProject <a href="https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337" class="external-link">PRJNA1570337</a>,
+“Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment”, and the run table of all 239 of its
+runs, all Microbe BioSamples. The 30 isolates are of six species, from
+five subjects: from each subject’s throat, stool and perirectal swabs,
+from environmental swabs linked to the subject
+(<code>environmental swab</code>), and, for four subjects, the isolate
+recorded with the source <code>Bacterial Cell Iso</code>, collected
+before the others. They were sketched with
+<code><a href="https://bjklab.github.io/sra2lab/reference/smash_stream.html" class="external-link">sra2lab::smash_stream()</a></code> at k = 31 and k = 51, with scaled =
+100 to resolve strains (seed = 42, with abundances); the shipped
+sketches are filtered and downsampled as described in
+<code><a href="../articles/smash-aggregate.html">vignette("smash-aggregate")</a></code>.
+<code>smash_example("isolates")</code> and
+<code>smash_example("isolate_runs")</code> give their paths.</p>
+<p>Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.</p>
 <p>The timeline needs only sample metadata: the subject, the collection
 date and (optionally) the source, sample type and species of each
 sample. It is the same function as
@@ -301,6 +321,35 @@ with <code>sample_type =</code> and <code>species =</code>. For a run
 table of isolates straight from
 <code><a href="https://bjklab.github.io/sra2lab/reference/get_bioproject_runs.html" class="external-link">sra2lab::get_bioproject_runs()</a></code>, the species is the
 <code>organism</code> column (<code>species = "organism"</code>).</p>
+<div class="section level3">
+<h3 id="a-real-isolate-cohort">A real isolate cohort<a class="anchor" aria-label="anchor" href="#a-real-isolate-cohort"></a>
+</h3>
+<p>The isolate example data are 30 isolates of six species from five
+subjects, cultured from the subjects’ throat, stool and perirectal swabs
+and from environmental swabs, as <code><a href="../reference/smash_aggregate.html">smash_aggregate()</a></code> reads
+them with the BioProject’s run table:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">isolates</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_aggregate.html">smash_aggregate</a></span><span class="op">(</span><span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolates"</span><span class="op">)</span>,</span>
+<span>                            metadata <span class="op">=</span> <span class="fu"><a href="../reference/smash_example.html">smash_example</a></span><span class="op">(</span><span class="st">"isolate_runs"</span><span class="op">)</span>, k <span class="op">=</span> <span class="fl">51</span><span class="op">)</span></span></code></pre></div>
+<p>All are isolates, so all are triangles; colour them by species to see
+which organisms were grown from whom, and when:</p>
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_timeline.html">smash_timeline</a></span><span class="op">(</span><span class="va">isolates</span>, color_var <span class="op">=</span> <span class="st">"species"</span>, sample_noun <span class="op">=</span> <span class="st">"isolates"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="smash-timeline_files/figure-html/isolates-species-1.png" class="r-plt" alt="Sampling timeline of 30 isolates from five subjects, as triangles coloured by species." width="672"></p>
+<p>For four subjects, the first isolate
+(<code>Bacterial Cell Iso</code>) came three to eight days before the
+rest. P007 then gave <em>Enterococcus faecium</em> and <em>Pseudomonas
+aeruginosa</em> over ten days in November, and both again three months
+later. Split by species, and coloured by source, each organism’s sources
+are easy to read:</p>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_timeline.html">smash_timeline</a></span><span class="op">(</span><span class="va">isolates</span>, site <span class="op">=</span> <span class="st">"sample_source"</span>, facet_var <span class="op">=</span> <span class="st">"species"</span>,</span>
+<span>               sample_noun <span class="op">=</span> <span class="st">"isolates"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="smash-timeline_files/figure-html/isolates-facet-1.png" class="r-plt" alt="Sampling timeline of the 30 isolates in one panel per species, coloured by source." width="672"></p>
+<p>Whether isolates of a species from one subject, or from a subject and
+the environment, are the same strain is the question of
+<code><a href="../articles/smash-compare.html">vignette("smash-compare")</a></code>.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="the-x-axis">The x axis<a class="anchor" aria-label="anchor" href="#the-x-axis"></a>
@@ -341,7 +390,7 @@ subjects’ isolates in the same unit</td>
 </table>
 <p>With <code>"study-day"</code>, each subject’s row starts on the day
 they entered the study, counted from the cohort’s first sample:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_timeline.html">smash_timeline</a></span><span class="op">(</span><span class="va">sketches</span>, site <span class="op">=</span> <span class="st">"sample_source"</span>, x_axis <span class="op">=</span> <span class="st">"study-day"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="smash-timeline_files/figure-html/study-day-1.png" class="r-plt" alt="Sampling timeline of the 18 sketched samples on a shared study-day axis: subjects enter at different times over about a year." width="672"></p>
 <p><code>"calendar-day"</code> shows the same layout with dates. For
@@ -349,7 +398,7 @@ transmission questions, a calendar axis lines up isolates from different
 subjects (and their rooms) collected at the same time. Here, without
 <code>site</code>, each subject gets its own colour and there is no
 legend:</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/smash_timeline.html">smash_timeline</a></span><span class="op">(</span><span class="va">runs</span>, sample <span class="op">=</span> <span class="st">"run_accession"</span>, x_axis <span class="op">=</span> <span class="st">"calendar-day"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="smash-timeline_files/figure-html/calendar-1.png" class="r-plt" alt="Sampling timeline of all runs on a calendar date axis, one colour per subject." width="672"></p>
 </div>
@@ -361,7 +410,7 @@ legend:</p>
 one value per subject, such as treatment arm, outcome or age, given as a
 column of <code>data</code> (<code>color_var = "treatment_arm"</code>)
 or as a vector with one value per row of <code>data</code>:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">n_samples</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/tapply.html" class="external-link">tapply</a></span><span class="op">(</span><span class="va">sketches</span><span class="op">$</span><span class="va">sample_id</span>, <span class="va">sketches</span><span class="op">$</span><span class="va">host_subject_id</span>,</span>
 <span>                    <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/unique.html" class="external-link">unique</a></span><span class="op">(</span><span class="va">x</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">repeat_sampled</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">n_samples</span><span class="op">)</span><span class="op">[</span><span class="va">n_samples</span> <span class="op">&gt;</span> <span class="fl">1</span><span class="op">]</span></span>
@@ -387,7 +436,7 @@ one column with one panel per value. It takes the same options as
 subject-level column, or a vector with one value per row. Each panel
 shows only its own subjects. With <code>facet_var = "site"</code>, a
 subject sampled at several sites has a row in each site’s panel:</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">follow_up</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">sketches</span><span class="op">$</span><span class="va">host_subject_id</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="va">repeat_sampled</span>,</span>
 <span>                    <span class="st">"Repeat samples"</span>, <span class="st">"Single sample"</span><span class="op">)</span></span>
 <span></span>
@@ -414,7 +463,7 @@ day, so they are left out with a warning.</p>
 </h2>
 <p>The result is a ggplot, so it can be changed with <code>+</code> and
 saved with <code><a href="https://ggplot2.tidyverse.org/reference/ggsave.html" class="external-link">ggsave()</a></code>:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">p</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/smash_timeline.html">smash_timeline</a></span><span class="op">(</span><span class="va">cohort</span>, color_var <span class="op">=</span> <span class="st">"species"</span><span class="op">)</span> <span class="op">+</span></span>
