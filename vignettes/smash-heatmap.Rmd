@@ -131,6 +131,66 @@ days. In a transmission study, the same plot of an isolate's
 strain-level hashes across patients and environmental samples, in time
 order, shows where that strain was found, and when.
 
+## Isolates: the hashes of a strain
+
+For isolates, the same plot shows which isolates share a strain, hash by
+hash. Take the *Enterococcus faecium* isolates of the isolate example data,
+eight from P007 and five from P011, at k = 51:
+
+```{r isolates}
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+efm <- isolates[isolates$species == "Enterococcus faecium", ]
+```
+
+The shared hashes ranked by `select` are of little help here: most are in
+every isolate but one. Instead, label each hash by the isolates it is found
+in. P007's isolates fall in two sets, seven collected in November and one
+from a stool swab three months later (`vignette("smash-compare")` shows why
+these are two strains):
+
+```{r strain-hashes}
+long <- smash_hashes(efm, keep = c("host_subject_id", "collection_date"))
+long$set <- ifelse(long$host_subject_id == "P011", "P011",
+                   ifelse(long$collection_date < as.Date("2025-01-01"),
+                          "P007 Nov", "P007 Feb"))
+
+# for each hash: the sets of isolates it is found in, and in how many isolates
+found_in <- tapply(long$set, long$hash,
+                   function(x) paste(sort(unique(x)), collapse = " + "))
+n_isolates <- table(long$hash)[names(found_in)]
+table(found_in)
+```
+
+The largest group, more than 2,000 hashes, is in all three sets of
+isolates, mostly the species' core genome. Hundreds are in one set only. Choose 15 of each kind, those in the most isolates:
+
+```{r strain-chosen}
+hashes <- data.frame(hash = names(found_in), group = as.vector(found_in),
+                     n = as.vector(n_isolates))
+hashes$group[hashes$group == "P007 Feb + P007 Nov + P011"] <- "All"
+groups <- c("All", "P007 Nov", "P007 Feb", "P011")
+hashes <- hashes[hashes$group %in% groups, ]
+hashes <- hashes[order(-hashes$n, hashes$hash), ]
+chosen <- do.call(rbind, lapply(groups, function(g)
+  head(hashes[hashes$group == g, ], 15)))
+chosen$group <- factor(chosen$group, groups)
+```
+
+```{r strain-heatmap, fig.height = 6, fig.alt = "Heatmap of k = 51 hashes of 13 Enterococcus faecium isolates from P007 and P011, in four row panels: hashes in all isolates, in P007's November isolates only, in P007's February isolate only, and in P011's isolates only."}
+smash_heatmap(efm, subject = "host_subject_id", time = "collection_date",
+              site = "sample_source", hashes = chosen[, c("hash", "group")],
+              top_n = Inf, show_hash_labels = FALSE)
+```
+
+The hashes found only in P007's November isolates are in all seven of
+them: the isolate collected first (`Bacterial Cell Iso`), the isolates from
+the subject's throat, perirectal and stool swabs, and those from three
+environmental swabs over the following two weeks. The February stool
+isolate lacks them, and has hashes of its own; P011's isolates share a set
+of their own. (`top_n = Inf` shows every chosen hash; by default only 50
+are.)
+
 ## Options
 
 - `min_abundance` drops hashes seen fewer times than this in sketches with

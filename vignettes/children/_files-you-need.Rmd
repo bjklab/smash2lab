@@ -46,7 +46,7 @@ submissions for:
 | BioSample package | `BioSampleModel` | What was sequenced | Key attributes |
 |---|---|---|---|
 | Metagenome or environmental | `Metagenome or environmental` | a specimen's whole microbial community | `organism` (a metagenome type, e.g. "human gut metagenome"), `isolation_source`, `host_subject_id`, `collection_date` |
-| Microbe | `Microbe` | a cultured isolate | `organism` (the isolate's species, e.g. "Klebsiella pneumoniae"), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
+| Microbe | `Microbe, viral or environmental` | a cultured isolate | `organism` (the isolate's species, e.g. "Klebsiella pneumoniae"), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
 
 `smash_aggregate()` uses these to record, for every sketch, whether it is
 of an isolate or a metagenome, its source, and for an isolate its species.
@@ -73,5 +73,23 @@ the run table for all 67 runs of the BioProject. `smash_example()` gives
 their paths, which stand in for `data/smash` and
 `data/PRJNA1556220_runs.csv` below.
 
-The example BioProject holds metagenomes only; the examples for isolates
-use small made-up tables, and are marked as such.
+### The isolate example data
+
+smash2lab also ships sourmash signatures of 30 cultured bacterial isolates
+from BioProject
+[PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337), "Bacterial
+isolates from human subjects with a history of MDRO infection and their
+healthcare environment", and the run table of all 239 of its runs, all
+Microbe BioSamples. The 30 isolates are of six species, from five subjects:
+from each subject's throat, stool and perirectal swabs, from
+environmental swabs linked to the subject (`environmental swab`), and, for
+four subjects, the isolate recorded with the source `Bacterial Cell Iso`,
+collected before the others.
+They were sketched with `sra2lab::smash_stream()` at k = 31 and k = 51,
+with scaled = 100 to resolve strains (seed = 42, with abundances); the
+shipped sketches are filtered and downsampled as described in
+`vignette("smash-aggregate")`. `smash_example("isolates")` and
+`smash_example("isolate_runs")` give their paths.
+
+Some examples also use small made-up tables, marked as such, to show
+isolates and metagenomes side by side.

@@ -217,6 +217,81 @@ transmissions; check their dates (`collection_date_1`,
 (`vignette("smash-timeline")`), and their shared hashes with
 `smash_heatmap()` (`vignette("smash-heatmap")`).
 
+### The isolate example data
+
+Here are those steps on the isolate example data: 30 isolates of six
+species from five subjects, sketched at k = 51 and cleaned of sequencing
+errors (see `vignette("smash-aggregate")`):
+
+```{r iso-compare}
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+iso_cmp <- smash_compare(isolates)
+
+# each pair once, isolates of the same species
+same_species <- iso_cmp[iso_cmp$species_1 == iso_cmp$species_2 &
+                          iso_cmp$sample_1 < iso_cmp$sample_2, ]
+same_species$same_subject <-
+  same_species$host_subject_id_1 == same_species$host_subject_id_2
+aggregate(max_containment_ani ~ species_1 + same_subject, same_species,
+          function(x) round(c(pairs = length(x), min = min(x),
+                              median = median(x), max = max(x)), 4))
+```
+
+Isolates of different species are far apart (ANI below 0.91, so not in
+the table). Within a species, pairs from the same subject have ANI of
+0.999 or more: all of them for *Klebsiella aerogenes*, *Pseudomonas
+aeruginosa* and *Staphylococcus aureus*, and most for *Enterococcus
+faecium* (the exceptions are below). But pairs from *different* subjects are close too:
+*Staphylococcus aureus* from P008 and P027 at 0.998, and *Enterococcus
+faecium* from P007 and P011 at 0.994 to 0.997, as expected of
+hospital-adapted lineages. A cutoff of 0.995 would call many of them the
+same strain; in these data, 0.999 separates the pairs within subjects from
+those between them. The distributions show this, per species:
+
+```{r iso-distribution, fig.height = 7, fig.alt = "Histograms of max containment ANI between pairs of isolates of the same species, one panel per species, split by same or different subject, with a dashed line at 0.999."}
+smash_compare_plot(iso_cmp, "max_containment_ani", type = "distribution",
+                   subject = "host_subject_id", group = "species",
+                   threshold = 0.999)
+```
+
+Choose a strain threshold from such distributions, for each species,
+rather than from a rule of thumb. The network joins isolates at that
+threshold, labelled by source:
+
+```{r iso-network, fig.height = 6.5, fig.alt = "Network of 30 isolates in a circle, coloured by subject and shaped by species, with lines joining pairs with max containment ANI of at least 0.999."}
+smash_compare_plot(iso_cmp, "max_containment_ani", type = "network",
+                   subject = "host_subject_id", shape = "species",
+                   threshold = 0.999, layout = "circle",
+                   sample_label = "sample_source")
+```
+
+```{r iso-pairs}
+strain_pairs <- same_species[same_species$max_containment_ani >= 0.999, ]
+table(strain_pairs$host_subject_id_1, strain_pairs$species_1)
+```
+
+All 45 pairs at 0.999 or more are within a subject, so these isolates show
+no transmission between the five subjects. Within subjects, they show
+spread to the environment. P007's *Enterococcus faecium* from the first
+isolate, from the subject's throat, perirectal and stool swabs, and from
+environmental swabs over two weeks in November, are one strain (ANI of
+0.9989 or more between every pair, 18 of the 21 pairs at 0.999 or more);
+the subject's stool isolate three months later is not (ANI of at most 0.997
+to any other isolate), a different strain, about as far from P007's
+earlier isolates as from P011's. P011's throat isolate, too, is a little
+apart from the subject's other four (ANI of 0.998 to 0.999):
+
+```{r iso-replaced}
+feb <- iso_cmp[iso_cmp$sample_1 == "SRR42080285" &
+                 iso_cmp$species_2 == "Enterococcus faecium", ]
+head(feb[order(-feb$max_containment_ani),
+         c("sample_2", "host_subject_id_2", "sample_source_2",
+           "collection_date_2", "max_containment_ani")])
+```
+
+`vignette("smash-heatmap")` shows the hashes that tell these strains apart.
+
 ## Using sourmash compare
 
 If you prefer `sourmash compare` itself, run it in the `smash_env` conda

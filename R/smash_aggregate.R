@@ -51,8 +51,9 @@
 #'       \item{`sample_type`}{`"isolate"` (a cultured microbe) or
 #'         `"metagenome"`. With `sample_type = NULL` (the default) it is
 #'         worked out from the metadata: the BioSample package
-#'         (`BioSampleModel` in an sra2lab run table: `"Microbe"` for an
-#'         isolate, `"Metagenome or environmental"` for a metagenome), else
+#'         (`BioSampleModel` in an sra2lab run table: `"Microbe, viral or
+#'         environmental"` for an isolate, `"Metagenome or environmental"`
+#'         for a metagenome), else
 #'         `library_source` (`"GENOMIC"` or `"METAGENOMIC"`), else an
 #'         `organism` ending in "metagenome". Give a column name to use your
 #'         own, or `"isolate"` or `"metagenome"` for all samples.}
@@ -125,13 +126,13 @@
 #' sketches[, c("sample_id", "sample_type", "sample_source", "k",
 #'              "n_hashes_sketch", "n_hashes")]
 #'
-#' \dontrun{
 #' # isolates from a Microbe BioProject: species and source are joined
-#' isolates <- smash_aggregate("data/smash",
-#'                             metadata = "data/PRJNA000000_runs.csv",
-#'                             k = 31, min_abundance = 2)
-#' table(isolates$species)
+#' isolates <- smash_aggregate(smash_example("isolates"),
+#'                             metadata = smash_example("isolate_runs"),
+#'                             k = 51)
+#' table(isolates$species, isolates$host_subject_id)
 #'
+#' \dontrun{
 #' # local reads, with sample metadata keyed by specimen ID
 #' sketches <- smash_aggregate("data/smash", metadata = "tabs/specimens.csv",
 #'                             metadata_id = "specimen_id",

@@ -260,6 +260,8 @@ smash_timeline <- function(data, subject = "host_subject_id",
   colour_by <- if (by_species) "species" else if (!is.null(feature))
     "feature" else if (is.null(site)) "subject" else "site"
   use_shape <- !is.null(sample_type) && any(!is.na(d$type))
+  # the shape legend only when the sample types differ
+  shape_legend <- use_shape && length(unique(shape_label(d$type))) > 1
   if (use_shape) {
     d$shape <- shape_label(d$type)
     p <- p + ggplot2::geom_point(
@@ -297,12 +299,21 @@ smash_timeline <- function(data, subject = "host_subject_id",
   )
   # Filled legend keys whatever the shape: show the fill legend's keys as
   # circles.
+  # long legends wrap onto rows of three keys
   if (colour_by != "subject") {
+    n_fill <- length(unique(d[[colour_by]]))
+    fill_guide <- if (is.numeric(d[[colour_by]])) {
+      ggplot2::guide_colourbar(order = 1)
+    } else {
+      ggplot2::guide_legend(override.aes = list(shape = 21), order = 1,
+                            nrow = if (n_fill > 4) ceiling(n_fill / 3))
+    }
     p <- p + ggplot2::guides(
-      fill = ggplot2::guide_legend(override.aes = list(shape = 21),
-                                   order = 1),
-      shape = ggplot2::guide_legend(order = 2)
+      fill = fill_guide,
+      shape = if (shape_legend) ggplot2::guide_legend(order = 2) else "none"
     )
+  } else if (!shape_legend) {
+    p <- p + ggplot2::guides(shape = "none")
   }
   p +
     ggplot2::labs(
@@ -314,13 +325,14 @@ smash_timeline <- function(data, subject = "host_subject_id",
       y = NULL,
       fill = switch(colour_by, subject = NULL, site = pretty_name(site),
                     species = "Isolate species", feature = feature$label),
-      shape = if (use_shape) "Sample type"
+      shape = if (shape_legend) "Sample type"
     ) +
     ggplot2::theme_bw() +
     ggplot2::theme(
-      legend.position = if (colour_by == "subject" && !use_shape) "none" else
-        "bottom",
+      legend.position = if (colour_by == "subject" && !shape_legend) "none"
+        else "bottom",
       legend.box = "vertical",
+      legend.title.position = "top",
       legend.text = ggtext::element_markdown(),
       panel.grid.major.y = ggplot2::element_line(linewidth = 1,
                                                  colour = "grey"),

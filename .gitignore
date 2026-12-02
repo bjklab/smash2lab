@@ -60,4 +60,5 @@ src/*.dll
 
 # raw sourmash sketches of the example runs (large; see data-raw/)
 data-raw/smash/
+data-raw/smash_isolates/
 data-raw/*.txt

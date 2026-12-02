@@ -145,3 +145,14 @@ test_that("the example data are installed", {
   expect_true(dir.exists(smash_example("signatures")))
   expect_true(file.exists(smash_example("runs")))
 })
+
+test_that("the isolate example data are installed", {
+  skip_if_not(dir.exists(system.file("extdata", "smash_isolates",
+                                     package = "smash2lab")))
+  iso <- smash_aggregate(smash_example("isolates"),
+                         metadata = smash_example("isolate_runs"), k = 51)
+  expect_equal(nrow(iso), 30)
+  expect_true(all(iso$sample_type == "isolate"))
+  expect_false(anyNA(iso$species))
+  expect_true("sample_type_metadata" %in% names(iso))
+})

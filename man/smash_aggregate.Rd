@@ -129,8 +129,8 @@ row are kept (with \code{NA}s) and reported with a warning.
 \item{\code{sample_type}}{\code{"isolate"} (a cultured microbe) or
 \code{"metagenome"}. With \code{sample_type = NULL} (the default) it is
 worked out from the metadata: the BioSample package
-(\code{BioSampleModel} in an sra2lab run table: \code{"Microbe"} for an
-isolate, \code{"Metagenome or environmental"} for a metagenome), else
+(\code{BioSampleModel} in an sra2lab run table: \code{"Microbe, viral or environmental"} for an isolate, \code{"Metagenome or environmental"}
+for a metagenome), else
 \code{library_source} (\code{"GENOMIC"} or \code{"METAGENOMIC"}), else an
 \code{organism} ending in "metagenome". Give a column name to use your
 own, or \code{"isolate"} or \code{"metagenome"} for all samples.}
@@ -157,13 +157,13 @@ sketches <- smash_aggregate(smash_example("signatures"),
 sketches[, c("sample_id", "sample_type", "sample_source", "k",
              "n_hashes_sketch", "n_hashes")]
 
-\dontrun{
 # isolates from a Microbe BioProject: species and source are joined
-isolates <- smash_aggregate("data/smash",
-                            metadata = "data/PRJNA000000_runs.csv",
-                            k = 31, min_abundance = 2)
-table(isolates$species)
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"),
+                            k = 51)
+table(isolates$species, isolates$host_subject_id)
 
+\dontrun{
 # local reads, with sample metadata keyed by specimen ID
 sketches <- smash_aggregate("data/smash", metadata = "tabs/specimens.csv",
                             metadata_id = "specimen_id",

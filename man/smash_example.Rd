@@ -4,11 +4,13 @@
 \alias{smash_example}
 \title{Paths to the example data installed with smash2lab}
 \usage{
-smash_example(which = c("signatures", "runs"))
+smash_example(which = c("signatures", "runs", "isolates", "isolate_runs"))
 }
 \arguments{
-\item{which}{\code{"signatures"} for the directory of signature files, or
-\code{"runs"} for the run table (CSV).}
+\item{which}{\code{"signatures"} for the directory of metagenome signature
+files, \code{"runs"} for their run table (CSV), \code{"isolates"} for the
+directory of isolate signature files, or \code{"isolate_runs"} for their
+run table.}
 }
 \value{
 A file path.
@@ -32,9 +34,24 @@ scaled = 10000 (as \code{smash_aggregate(downsample = 10000)} would), and are
 named, as sra2lab names signatures, for their parameters (e.g.
 \code{SRR41520862_k31_scale10000_seed42_abund.sig.gz}). The scripts that made
 them are in the package's GitHub repository, under \verb{data-raw/}.
+
+smash2lab also ships signatures of 30 cultured bacterial isolates from
+BioProject \href{https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337}{PRJNA1570337}
+("Bacterial isolates from human subjects with a history of MDRO infection
+and their healthcare environment"): isolates of six species from the
+throat, stool and perirectal swabs of five subjects and from swabs of
+their rooms, and the run table for all 239 runs of the BioProject (all
+isolates, BioSample package "Microbe"). They were sketched at k = 31 and
+k = 51, scaled = 100 (seed = 42, with abundances); the shipped sketches
+keep only hashes seen at least five times and are downsampled
+to scaled = 1000 (e.g.
+\code{SRR42080300_k51_scale1000_seed42_abund.sig.gz}).
 }
 \examples{
 smash_example("signatures")
 list.files(smash_example("signatures"))
 smash_example("runs")
+
+smash_example("isolates")
+smash_example("isolate_runs")
 }

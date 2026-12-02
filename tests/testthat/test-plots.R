@@ -76,3 +76,31 @@ test_that("smash_compare_plot() draws all four types", {
                "symmetric")
   expect_error(smash_compare_plot(cmp, subject = "nope"), "keep")
 })
+
+test_that("circle networks group samples and label them outside", {
+  cmp <- smash_compare(fixture_sketches(k = 31), keep = c("species",
+                                                         "host_subject_id"))
+  p <- smash_compare_plot(cmp, "jaccard", type = "network",
+                          subject = "host_subject_id", shape = "species",
+                          threshold = 0.5, layout = "circle",
+                          sample_label = "species")
+  expect_s3_class(p, "ggplot")
+  # samples of one subject are adjacent around the circle
+  ord <- p$data$host_subject_id
+  expect_equal(sum(ord[-1] != ord[-length(ord)]),
+               length(unique(ord)) - 1)
+  expect_true(any(vapply(p$layers, function(l) inherits(l$geom, "GeomText"),
+                         logical(1))))
+})
+
+test_that("timelines show the sample-type legend only for mixed types", {
+  d <- data.frame(sample_id = c("a", "b", "c"),
+                  host_subject_id = c("s1", "s1", "s2"),
+                  collection_date = c("2025-01-01", "2025-01-03",
+                                      "2025-01-02"),
+                  sample_type = "isolate",
+                  species = c("E. coli", "E. coli", "K. pneumoniae"))
+  b <- ggplot2::ggplot_build(smash_timeline(d, color_var = "species"))
+  expect_false("shape" %in% names(b$plot$guides$guides))
+  expect_null(b$plot$labels$shape)
+})

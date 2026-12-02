@@ -340,7 +340,8 @@ point_geom <- function(color, shape, size) {
   do.call(ggplot2::geom_point, args)
 }
 
-point_layers <- function(color, shape, palette, info_colour) {
+point_layers <- function(color, shape, palette, info_colour,
+                         n_shapes = 0) {
   fill_scale <- if (is.null(color)) NULL else if (is.numeric(info_colour)) {
     ggplot2::scale_fill_viridis_c(option = palette, name = pretty_name(color))
   } else {
@@ -350,9 +351,17 @@ point_layers <- function(color, shape, palette, info_colour) {
   shape_scale <- if (is.null(shape)) NULL else
     ggplot2::scale_shape_manual(values = c(21, 24, 22, 23, 25, 21, 24, 22),
                                 name = pretty_name(shape))
+  # long legends wrap onto rows of three keys
+  rows <- function(n) if (n > 4) ceiling(n / 3)
   list(fill_scale, shape_scale,
-       if (!is.null(color)) ggplot2::guides(
-         fill = ggplot2::guide_legend(override.aes = list(shape = 21))
+       if (!is.null(color) && !is.numeric(info_colour)) ggplot2::guides(
+         fill = ggplot2::guide_legend(
+           override.aes = list(shape = 21),
+           nrow = rows(length(unique(info_colour)))
+         )
+       ),
+       if (!is.null(shape)) ggplot2::guides(
+         shape = ggplot2::guide_legend(nrow = rows(n_shapes))
        ))
 }
 
@@ -381,7 +390,9 @@ compare_ordination_plot <- function(cmp, info, label, metric, group, color,
   p <- ggplot2::ggplot(d, ggplot2::aes(x = .data$axis_1,
                                        y = .data$axis_2)) +
     point_geom(color, shape, size = 2.5) +
-    point_layers(color, shape, palette, if (!is.null(color)) d[[color]]) +
+    point_layers(color, shape, palette, if (!is.null(color)) d[[color]],
+                 n_shapes = if (is.null(shape)) 0 else
+                   length(unique(d[[shape]]))) +
     ggplot2::labs(x = axis_lab(1), y = axis_lab(2),
                   title = paste0("PCoA of 1 - ", label)) +
     compare_theme()
@@ -403,6 +414,11 @@ compare_network_plot <- function(cmp, info, label, metric, color, shape,
     sym$value <- pmax(cmp$value, rev_val, na.rm = TRUE)
     pcoa_coords(sym, samples)
   } else {
+    # around the circle grouped by colour (e.g. subject), then shape, so
+    # that links within a group sit together
+    keys <- c(list(info[[color %||% "sample"]], info[[shape %||% "sample"]]),
+              list(samples))
+    samples <- samples[do.call(order, unname(keys))]
     a <- 2 * pi * (seq_along(samples) - 1) / length(samples)
     tibble::tibble(sample = samples, axis_1 = cos(a), axis_2 = sin(a))
   }
@@ -419,6 +435,7 @@ compare_network_plot <- function(cmp, info, label, metric, color, shape,
     message("No pairs of samples with ", metric, " >= ", signif(threshold, 3),
             ".")
   }
+  circle_labels <- !is.null(sample_label) && layout == "circle"
   p <- ggplot2::ggplot(nodes, ggplot2::aes(x = .data$axis_1,
                                            y = .data$axis_2)) +
     ggplot2::geom_segment(
@@ -435,9 +452,13 @@ compare_network_plot <- function(cmp, info, label, metric, color, shape,
       labels = function(x) format(x, digits = 4, drop0trailing = TRUE)
     ) +
     point_geom(color, shape, size = 3) +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(mult = 0.15)) +
+    ggplot2::scale_x_continuous(expand = ggplot2::expansion(
+      mult = if (circle_labels) 0.4 else 0.15
+    )) +
     ggplot2::scale_y_continuous(expand = ggplot2::expansion(mult = 0.1)) +
-    point_layers(color, shape, palette, if (!is.null(color)) nodes[[color]]) +
+    point_layers(color, shape, palette, if (!is.null(color)) nodes[[color]],
+                 n_shapes = if (is.null(shape)) 0 else
+                   length(unique(nodes[[shape]]))) +
     ggplot2::labs(
       x = NULL, y = NULL,
       title = paste0("Pairs with ", label, " \u2265 ",
@@ -448,7 +469,17 @@ compare_network_plot <- function(cmp, info, label, metric, color, shape,
     ggplot2::theme(axis.text = ggplot2::element_blank(),
                    axis.ticks = ggplot2::element_blank(),
                    panel.grid = ggplot2::element_blank())
-  if (!is.null(sample_label)) {
+  if (circle_labels) {
+    # labels outside the circle, reading away from it
+    nodes$hjust <- ifelse(nodes$axis_1 < -0.05, 1,
+                          ifelse(nodes$axis_1 > 0.05, 0, 0.5))
+    p <- p + ggplot2::geom_text(
+      data = nodes,
+      ggplot2::aes(x = .data$axis_1 * 1.07, y = .data$axis_2 * 1.07,
+                   label = .data[[sample_label]], hjust = .data$hjust),
+      size = 2.5, inherit.aes = FALSE, show.legend = FALSE
+    )
+  } else if (!is.null(sample_label)) {
     p <- p + ggplot2::geom_text(
       ggplot2::aes(label = .data[[sample_label]]), size = 2.5,
       vjust = -1.2, inherit.aes = TRUE, show.legend = FALSE

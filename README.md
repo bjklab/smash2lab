@@ -35,7 +35,10 @@ saved with `ggsave()`.
 
 The package ships sourmash signatures (k = 31 and k = 51) of 18 runs of
 BioProject [PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220)
-and the BioProject's run table.
+and the BioProject's run table, and signatures of 30 bacterial isolates
+(six species, five subjects and their environmental swabs) from BioProject
+[PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337), with its run
+table.
 
 ```r
 library(smash2lab)
@@ -56,6 +59,15 @@ smash_compare_plot(cmp, "angular_similarity", type = "distribution",
                    subject = "host_subject_id", group = "sample_source")
 smash_compare_plot(cmp, "angular_similarity", type = "ordination",
                    subject = "host_subject_id")
+
+# isolates: which are the same strain?
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+smash_timeline(isolates, color_var = "species")
+iso_cmp <- smash_compare(isolates)
+smash_compare_plot(iso_cmp, "max_containment_ani", type = "network",
+                   subject = "host_subject_id", shape = "species",
+                   threshold = 0.999, layout = "circle")
 ```
 
 ## Vignettes

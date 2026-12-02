@@ -148,6 +148,40 @@ result; name other columns with `sample_type = ` and `species = `. For a
 run table of isolates straight from `sra2lab::get_bioproject_runs()`, the
 species is the `organism` column (`species = "organism"`).
 
+### A real isolate cohort
+
+The isolate example data are 30 isolates of six species from five
+subjects, cultured from the subjects' throat, stool and perirectal swabs
+and from environmental swabs, as `smash_aggregate()` reads them with the
+BioProject's run table:
+
+```{r isolates}
+isolates <- smash_aggregate(smash_example("isolates"),
+                            metadata = smash_example("isolate_runs"), k = 51)
+```
+
+All are isolates, so all are triangles; colour them by species to see
+which organisms were grown from whom, and when:
+
+```{r isolates-species, fig.height = 4, fig.alt = "Sampling timeline of 30 isolates from five subjects, as triangles coloured by species."}
+smash_timeline(isolates, color_var = "species", sample_noun = "isolates")
+```
+
+For four subjects, the first isolate (`Bacterial Cell Iso`) came three to
+eight days before the rest. P007 then gave *Enterococcus faecium* and
+*Pseudomonas aeruginosa* over ten days in November, and both again three
+months later. Split by
+species, and coloured by source, each organism's sources are easy to read:
+
+```{r isolates-facet, fig.height = 7, fig.alt = "Sampling timeline of the 30 isolates in one panel per species, coloured by source."}
+smash_timeline(isolates, site = "sample_source", facet_var = "species",
+               sample_noun = "isolates")
+```
+
+Whether isolates of a species from one subject, or from a subject and the
+environment, are the same strain is the question of
+`vignette("smash-compare")`.
+
 ## The x axis
 
 `x_axis` sets where day 0 is, and so what the timeline emphasises:

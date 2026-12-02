@@ -120,7 +120,14 @@ summary(filtered$n_hashes / filtered$n_hashes_sketch)
 ```
 
 (The example sketches already had k-mers seen only once removed, so this
-removes those seen twice.) For isolate reads at moderate depth,
+removes those seen twice.) The effect is largest for isolates, sequenced
+deeply enough that each real k-mer of the genome is seen tens to hundreds
+of times. Before filtering, the sketches of the isolate example data
+estimated 25 to 55 Mb of sequence for genomes of 3 to 7 Mb; with
+`min_abundance = 2` that fell to 5 to 11 Mb, and with `min_abundance = 5`
+to 2.9 to 7.3 Mb, the genomes themselves, keeping only 6% to 16% of the
+hashes. (The isolate sketches shipped with smash2lab were filtered this
+way, at 5, before they were downsampled.) For isolate reads at moderate depth,
 `min_abundance = 2` to `5` works well; check `est_bp` against the species'
 genome size. In metagenomes, a rare organism's real k-mers can also be seen
 only once, so filtering trades sensitivity to rare organisms for less noise.
@@ -160,8 +167,8 @@ sketches[, c("sample_id", "sample_type", "species", "sample_source",
 Three columns describe what was sketched:
 
 - **`sample_type`** is `"isolate"` or `"metagenome"`. It is worked out from
-  the metadata: the BioSample package (`BioSampleModel`: `"Microbe"` or
-  `"Metagenome or environmental"`), else the run's `library_source`
+  the metadata: the BioSample package (`BioSampleModel`: `"Microbe, viral or
+  environmental"` or `"Metagenome or environmental"`), else the run's `library_source`
   (`"GENOMIC"` or `"METAGENOMIC"`), else an `organism` ending in
   "metagenome". Give `sample_type = "isolate"` or `"metagenome"` to set it
   for all samples, or the name of a column of your own.
@@ -195,6 +202,40 @@ mixed[mixed$sample_id %in% meta$run_accession,
 (These runs are really metagenomes; only the metadata is made up. The
 other example runs have no row in `meta`, hence the warning, suppressed
 here.)
+
+### An isolate BioProject
+
+The isolate example data come from a real Microbe BioProject. Its run
+table, from `sra2lab::get_bioproject_runs()`, is used as it is:
+
+```{r isolates-real}
+isolates <- smash_aggregate(
+  smash_example("isolates"),              # in a real analysis: "data/smash"
+  metadata = smash_example("isolate_runs"),  # "data/PRJNA1570337_runs.csv"
+  k = 51
+)
+isolates[, c("sample_id", "sample_type", "species", "sample_source",
+             "host_subject_id", "collection_date")]
+table(isolates$species, isolates$host_subject_id)
+```
+
+Every sketch is an `"isolate"` (the BioSample package is Microbe), with its
+species from `organism` and its source from `isolation_source`. This run
+table also has a column of its own named `sample_type` (an SRA attribute,
+here `"missing"`); like any metadata column whose name smash2lab uses, it is
+kept as `sample_type_metadata`.
+
+For an isolate, `est_bp` estimates the size of its genome. The median for
+each species is close to its known genome size (about 3 Mb for
+*Enterococcus faecium* and *Staphylococcus aureus*, 5 Mb for *Escherichia
+coli* and *Klebsiella aerogenes*, 7 Mb for *Pseudomonas aeruginosa*):
+
+```{r genome-size}
+round(tapply(isolates$est_bp, isolates$species, median) / 1e6, 2)
+```
+
+which shows the sketches are of single genomes, cleaned of sequencing
+errors ([above](#drop-k-mers-from-sequencing-errors)).
 
 A few more things to know:
 

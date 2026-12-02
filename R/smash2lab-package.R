@@ -50,20 +50,39 @@ NULL
 #' `SRR41520862_k31_scale10000_seed42_abund.sig.gz`). The scripts that made
 #' them are in the package's GitHub repository, under `data-raw/`.
 #'
-#' @param which `"signatures"` for the directory of signature files, or
-#'   `"runs"` for the run table (CSV).
+#' smash2lab also ships signatures of 30 cultured bacterial isolates from
+#' BioProject [PRJNA1570337](https://www.ncbi.nlm.nih.gov/sra/PRJNA1570337)
+#' ("Bacterial isolates from human subjects with a history of MDRO infection
+#' and their healthcare environment"): isolates of six species from the
+#' throat, stool and perirectal swabs of five subjects and from swabs of
+#' their rooms, and the run table for all 239 runs of the BioProject (all
+#' isolates, BioSample package "Microbe"). They were sketched at k = 31 and
+#' k = 51, scaled = 100 (seed = 42, with abundances); the shipped sketches
+#' keep only hashes seen at least five times and are downsampled
+#' to scaled = 1000 (e.g.
+#' `SRR42080300_k51_scale1000_seed42_abund.sig.gz`).
+#'
+#' @param which `"signatures"` for the directory of metagenome signature
+#'   files, `"runs"` for their run table (CSV), `"isolates"` for the
+#'   directory of isolate signature files, or `"isolate_runs"` for their
+#'   run table.
 #' @return A file path.
 #' @export
 #' @examples
 #' smash_example("signatures")
 #' list.files(smash_example("signatures"))
 #' smash_example("runs")
-smash_example <- function(which = c("signatures", "runs")) {
+#'
+#' smash_example("isolates")
+#' smash_example("isolate_runs")
+smash_example <- function(which = c("signatures", "runs", "isolates",
+                                    "isolate_runs")) {
   which <- match.arg(which)
-  switch(which,
-    signatures = system.file("extdata", "smash", package = "smash2lab",
-                             mustWork = TRUE),
-    runs = system.file("extdata", "PRJNA1556220_runs.csv",
-                       package = "smash2lab", mustWork = TRUE)
+  path <- switch(which,
+    signatures = c("extdata", "smash"),
+    runs = c("extdata", "PRJNA1556220_runs.csv"),
+    isolates = c("extdata", "smash_isolates"),
+    isolate_runs = c("extdata", "PRJNA1570337_runs.csv")
   )
+  system.file(path[1], path[2], package = "smash2lab", mustWork = TRUE)
 }
