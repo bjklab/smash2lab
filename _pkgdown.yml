@@ -1,0 +1,58 @@
+url: https://bjklab.github.io/smash2lab/
+
+template:
+  bootstrap: 5
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github]
+
+reference:
+  - title: Combine sketches
+    desc: >
+      Read a project's sourmash signatures into one table, keeping every
+      hash, and join sample metadata: isolate or metagenome, species and
+      source.
+    contents:
+      - smash_aggregate
+      - smash_hashes
+  - title: Plot the cohort
+    desc: >
+      See how the cohort was sampled: one row per subject, one point per
+      sample, coloured by source or isolate species.
+    contents:
+      - smash_timeline
+  - title: Plot hashes
+    desc: >
+      A hashes x samples heatmap across subjects, sources and time.
+    contents:
+      - smash_heatmap
+  - title: Compare sketches
+    desc: >
+      Compare every pair of sketches in R, with the similarities of
+      sourmash compare, or read that command's output; and plot the
+      comparisons as a matrix, distribution, ordination or network.
+    contents:
+      - smash_compare
+      - smash_compare_matrix
+      - smash_read_compare
+      - smash_compare_plot
+  - title: Example data
+    desc: >
+      sourmash signatures and run metadata from BioProject PRJNA1556220,
+      installed with the package.
+    contents:
+      - smash_example
+  - title: Package
+    contents:
+      - smash2lab-package
+
+articles:
+  - title: Workflow
+    navbar: Workflow
+    contents:
+      - smash-aggregate
+      - smash-timeline
+      - smash-heatmap
+      - smash-compare

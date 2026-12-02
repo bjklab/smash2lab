@@ -1,0 +1,48 @@
+Package: smash2lab
+Type: Package
+Title: Aggregate, Compare and Visualize 'sourmash' Sketches
+Version: 0.1.0
+Authors@R:
+    person("Brendan J.", "Kelly", email = "brendank@upenn.edu",
+           role = c("aut", "cre"))
+Description: Downstream processing for 'sourmash' FracMinHash sketches of
+    cultured microbial isolates and of metagenomes, for example those made
+    with the 'sra2lab' functions smash_runs(), smash_stream() and
+    smash_local(). Reads the signature files in R, keeping every hash, and
+    combines them with sample metadata, recording what was sketched (an
+    isolate, with its species, or a metagenome) and its source. Compares
+    sketches in R with the same similarities as 'sourmash compare'
+    (Jaccard, containment, angular similarity and average nucleotide
+    identity estimates), or reads that command's output, and makes
+    'ggplot2' figures: cohort sampling timelines by sample source or
+    isolate species, heatmaps of hashes across subjects, sites and time,
+    and pairwise similarity matrices, distributions, ordinations and
+    networks for tracking strains and suspected transmission.
+URL: https://bjklab.github.io/smash2lab/, https://github.com/bjklab/smash2lab
+BugReports: https://github.com/bjklab/smash2lab/issues
+Depends:
+    R (>= 4.1)
+Imports:
+    dplyr (>= 1.1.0),
+    ggplot2 (>= 3.5.0),
+    ggtext,
+    jsonlite,
+    Matrix,
+    readr,
+    rlang,
+    stats,
+    tibble,
+    utils
+Suggests:
+    knitr,
+    rmarkdown,
+    sra2lab,
+    testthat (>= 3.0.0)
+Remotes:
+    bjklab/sra2lab
+VignetteBuilder: knitr
+License: MIT + file LICENSE
+Encoding: UTF-8
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.1

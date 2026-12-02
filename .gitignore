@@ -53,3 +53,11 @@ rsconnect/
 src/*.o
 src/*.so
 src/*.dll
+
+# built vignettes
+/doc/
+/Meta/
+
+# raw sourmash sketches of the example runs (large; see data-raw/)
+data-raw/smash/
+data-raw/*.txt

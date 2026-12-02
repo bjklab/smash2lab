@@ -1,0 +1,77 @@
+## Files you need
+
+smash2lab works on files you already have: sourmash signatures (usually
+made with [sra2lab](https://github.com/bjklab/sra2lab)) and the samples'
+metadata. Unlike taxonomic or functional profiles, sketches need no
+reference database to read, combine or compare. A typical analysis
+directory looks like this:
+
+```
+~/projects/
+└── PRJNA1556220/                        <- analysis directory (working directory)
+    └── data/
+        ├── PRJNA1556220_runs.csv        <- run metadata
+        └── smash/                       <- one .sig per run and sketch setting
+            ├── SRR41520862_k31_scale1000_seed42_abund.sig
+            ├── SRR41520862_k51_scale1000_seed42_abund.sig
+            └── ...
+```
+
+**The signatures** come from `sra2lab::smash_runs()`, `smash_stream()`,
+`smash_local()` or `multiprocess_runs()`, which run `sourmash sketch dna` in
+sra2lab's `smash_env` conda environment (made by
+`sra2lab::setup_conda_sourmash()`). They write one
+`<id>_k<k>_scale<scaled>_seed<seed>_<method>.sig` per sample and setting:
+
+```{r sketch-runs, eval = FALSE}
+runs <- sra2lab::get_bioproject_runs("PRJNA1556220")
+write.csv(runs, "data/PRJNA1556220_runs.csv", row.names = FALSE)
+
+# k = 31 for species-level comparisons, k = 51 for strains
+sra2lab::smash_runs(runs, k = c(31, 51), scaled = 1000, method = "abund")
+```
+
+Any other sourmash signature files work too (`.sig`, `.sig.gz` or `.zip`
+collections, e.g. from `sourmash sketch` run by hand), as long as they hold
+FracMinHash (`scaled`) sketches. smash2lab reads them in R; sourmash is
+needed only to make them, and optionally to compare them (see
+`vignette("smash-compare")`).
+
+**Run metadata: isolates and metagenomes.** `sra2lab::get_bioproject_runs()`
+returns one row per SRA run, with the BioSample attributes the submitters
+gave. Its columns depend on the BioSample package the BioProject used, the
+two packages that [lv2sra](https://github.com/bjklab/lv2sra) prepares
+submissions for:
+
+| BioSample package | `BioSampleModel` | What was sequenced | Key attributes |
+|---|---|---|---|
+| Metagenome or environmental | `Metagenome or environmental` | a specimen's whole microbial community | `organism` (a metagenome type, e.g. "human gut metagenome"), `isolation_source`, `host_subject_id`, `collection_date` |
+| Microbe | `Microbe` | a cultured isolate | `organism` (the isolate's species, e.g. "Klebsiella pneumoniae"), `isolate` or `strain`, `isolation_source` (the specimen it was cultured from), `host_subject_id`, `collection_date` |
+
+`smash_aggregate()` uses these to record, for every sketch, whether it is
+of an isolate or a metagenome, its source, and for an isolate its species.
+For local reads sketched with `sra2lab::smash_local()`, use your own
+specimen table instead, with one row per specimen ID.
+
+### The example data
+
+smash2lab ships sourmash signatures of 18 runs from BioProject
+[PRJNA1556220](https://www.ncbi.nlm.nih.gov/sra/PRJNA1556220), "Microbiome
+changes in the peri-heart transplant setting": skin, stool and perirectal
+swab metagenomes from 7 subjects, five of whom have two to six samples. They
+are the same runs as the example data of
+[sylph2lab](https://github.com/bjklab/sylph2lab),
+[funprofiler2lab](https://github.com/bjklab/funprofiler2lab) and
+[rgi2lab](https://github.com/bjklab/rgi2lab). The runs were sketched with
+`sra2lab::smash_stream()` at k = 31 and k = 51 (scaled = 1000, seed = 42,
+with abundances). To keep the package small, the shipped sketches keep only
+k-mers seen at least twice and are downsampled to scaled = 10000; that is,
+they are what `smash_aggregate(min_abundance = 2, downsample = 10000)` would
+make of the originals, and are named for their parameters (e.g.
+`SRR41520862_k31_scale10000_seed42_abund.sig.gz`). The package also ships
+the run table for all 67 runs of the BioProject. `smash_example()` gives
+their paths, which stand in for `data/smash` and
+`data/PRJNA1556220_runs.csv` below.
+
+The example BioProject holds metagenomes only; the examples for isolates
+use small made-up tables, and are marked as such.

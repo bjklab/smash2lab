@@ -1,0 +1,239 @@
+---
+title: "Plotting a cohort's sampling timeline"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Plotting a cohort's sampling timeline}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 4.5, dpi = 96)
+```
+
+Before comparing sketches, it helps to see how the cohort was sampled: how
+many subjects, how many samples each gave, from which sources, and how far
+apart; and, when cultured isolates were sequenced too, which organisms were
+grown from whom, and when. `smash_timeline()` draws one row per subject and
+one point per sample, at the day it was collected, coloured by the sample's
+source or by the isolate's species, with isolates and metagenomes drawn as
+different shapes.
+
+```{r child = "children/_files-you-need.Rmd"}
+```
+
+The timeline needs only sample metadata: the subject, the collection date
+and (optionally) the source, sample type and species of each sample. It is
+the same function as `sylph2lab::sylph_timeline()` and
+`funprofiler2lab::funprofiler_timeline()`, with the isolate options added,
+so cohorts analysed with several tools are drawn the same way.
+
+## The sketched samples
+
+Combine the sketches with the run table, as in
+`vignette("smash-aggregate")`:
+
+```{r aggregate}
+library(smash2lab)
+
+sketches <- smash_aggregate(smash_example("signatures"),
+                            metadata = smash_example("runs"), k = 31)
+```
+
+and plot their timeline, coloured by source. The defaults match sra2lab run
+tables: subjects in `host_subject_id`, dates in `collection_date`, and
+samples in `sample_id`:
+
+```{r sketched, fig.height = 4, fig.alt = "Sampling timeline of the 18 sketched metagenomes from 7 subjects: one row per subject, with a point for each sample at its collection day, coloured by swab type."}
+smash_timeline(sketches, site = "sample_source")
+```
+
+Each subject's row is labelled with its number of samples, subjects are
+ordered by their first sample, and by default the x axis is days since that
+subject's first sample (see [The x axis](#the-x-axis) for the
+alternatives). If you keep sketches at several k-mer sizes, a sample has a
+row for each, but `smash_timeline()` reduces `data` to one row per sample
+first, so each sample is drawn once. Five of the seven subjects have repeat
+samples: GOL_017, for example, gave a groin and a perirectal swab on day 0,
+and stool and perirectal swabs on days 3 and 10, while GOL_019's two stool
+swabs were more than three weeks apart. All of these samples are
+metagenomes (circles); `smash_timeline()` uses the `sample_type` column
+made by `smash_aggregate()` to tell isolates from metagenomes
+([below](#isolates-and-metagenomes)).
+
+## The whole cohort
+
+`smash_timeline()` takes any data frame with sample, subject and date
+columns, so it can also show every run in the BioProject, sketched or not,
+straight from the run table. Name the sample column:
+
+```{r cohort, fig.height = 6, fig.alt = "Sampling timeline of all 67 runs in the BioProject, from 18 subjects, coloured by swab type."}
+runs <- read.csv(smash_example("runs"))   # "data/PRJNA1556220_runs.csv"
+
+smash_timeline(runs, sample = "run_accession", site = "isolation_source")
+```
+
+Samples taken from the same subject on the same day (here, often several
+swab types at one visit) are spread out vertically so that none is hidden.
+
+## Isolates and metagenomes
+
+Studies of the transmission of multidrug-resistant organisms often sequence
+both kinds of sample: metagenomes of a subject's specimens, and the isolates
+cultured from those specimens or from the subject's surroundings. The
+example BioProject holds metagenomes only, so here is a made-up cohort of
+the same shape, with isolates cultured from some of the sketched
+specimens, and from two environmental swabs, as an isolate (Microbe)
+BioProject's run table and `smash_aggregate()` would describe them:
+
+```{r mixed-cohort}
+specimens <- unique(sketches[, c("sample_id", "host_subject_id",
+                                 "collection_date", "sample_source")])
+specimens$sample_type <- "metagenome"
+specimens$species <- NA
+
+# made-up isolates: cultured from some of the specimens above, and from the
+# rooms of two subjects
+isolates <- data.frame(
+  sample_id = paste0("ISO", 1:9),
+  host_subject_id = c("GOL_017", "GOL_017", "GOL_017", "GOL_016", "GOL_016",
+                      "GOL_003", "GOL_015", "GOL_015", "GOL_019"),
+  collection_date = c("2026-03-24", "2026-03-27", "2026-04-03", "2026-04-03",
+                      "2026-04-09", "2025-09-09", "2026-05-12", "2026-05-17",
+                      "2026-05-09"),
+  sample_source = c("Perirectal Swab", "Stool Swab", "Bed rail",
+                    "Perirectal Swab", "Perirectal Swab", "Stool Swab",
+                    "Stool Swab", "Sink drain", "Stool Swab"),
+  sample_type = "isolate",
+  species = c("Klebsiella pneumoniae", "Klebsiella pneumoniae",
+              "Klebsiella pneumoniae", "Enterococcus faecium",
+              "Escherichia coli", "Enterococcus faecium",
+              "Escherichia coli", "Escherichia coli", "Enterococcus faecium")
+)
+cohort <- rbind(specimens, isolates)
+```
+
+With a `sample_type` column, isolates are triangles and metagenomes
+circles. `color_var = "species"` colours the isolates by species, with
+metagenomes in grey, so you can follow each organism through a subject's
+samples:
+
+```{r species, fig.height = 4.5, fig.alt = "Sampling timeline of the made-up cohort: metagenomes as grey circles, isolates as triangles coloured by species."}
+smash_timeline(cohort, color_var = "species")
+```
+
+Here a *Klebsiella pneumoniae* was cultured from GOL_017's perirectal swab
+on day 0, stool on day 3 and, on day 10, from a bed rail in the subject's
+room: a sequence worth checking for a shared strain with
+`vignette("smash-compare")`. GOL_015's *Escherichia coli*, from a stool swab
+and five days later from the sink drain, is another. Colour
+by source instead to see what each isolate was cultured from (the shapes
+still tell isolates from metagenomes):
+
+```{r isolate-source, fig.height = 4.5, fig.alt = "Sampling timeline of the made-up cohort coloured by source, with isolates as triangles."}
+smash_timeline(cohort, site = "sample_source")
+```
+
+`facet_var = "species"` gives each species a panel of its own, with the
+metagenomes in a last panel, so each organism's subjects and sources are
+easy to read, one species at a time:
+
+```{r facet-species, fig.height = 6.5, fig.alt = "Sampling timeline of the made-up cohort in one panel per isolate species, plus a panel of metagenomes, coloured by source."}
+smash_timeline(cohort, site = "sample_source", facet_var = "species")
+```
+
+The `sample_type` and `species` columns are those of `smash_aggregate()`'s
+result; name other columns with `sample_type = ` and `species = `. For a
+run table of isolates straight from `sra2lab::get_bioproject_runs()`, the
+species is the `organism` column (`species = "organism"`).
+
+## The x axis
+
+`x_axis` sets where day 0 is, and so what the timeline emphasises:
+
+| `x_axis` | Day 0 | Shows |
+|----------|-------|-------|
+| `"subject-day"` (default) | each subject's first sample | the spacing of each subject's samples, aligned at the start |
+| `"study-day"` | the first sample in the data, across all subjects | when each subject entered, and their follow-up, on one study clock |
+| `"calendar-day"` | (calendar dates) | when samples were taken, e.g. to line up with seasons, or with other subjects' isolates in the same unit |
+
+With `"study-day"`, each subject's row starts on the day they entered the
+study, counted from the cohort's first sample:
+
+```{r study-day, fig.height = 4, fig.alt = "Sampling timeline of the 18 sketched samples on a shared study-day axis: subjects enter at different times over about a year."}
+smash_timeline(sketches, site = "sample_source", x_axis = "study-day")
+```
+
+`"calendar-day"` shows the same layout with dates. For transmission
+questions, a calendar axis lines up isolates from different subjects (and
+their rooms) collected at the same time. Here, without `site`, each subject
+gets its own colour and there is no legend:
+
+```{r calendar, fig.height = 6, fig.alt = "Sampling timeline of all runs on a calendar date axis, one colour per subject."}
+smash_timeline(runs, sample = "run_accession", x_axis = "calendar-day")
+```
+
+## Colours by subject feature
+
+Besides `"site"` and `"species"`, `color_var` can be a *subject feature*:
+anything with one value per subject, such as treatment arm, outcome or age,
+given as a column of `data` (`color_var = "treatment_arm"`) or as a vector
+with one value per row of `data`:
+
+```{r feature-vector, fig.height = 4, fig.alt = "Sampling timeline of the 18 sketched samples, coloured by whether the subject was sampled more than once."}
+n_samples <- tapply(sketches$sample_id, sketches$host_subject_id,
+                    function(x) length(unique(x)))
+repeat_sampled <- names(n_samples)[n_samples > 1]
+
+smash_timeline(
+  sketches,
+  color_var = ifelse(sketches$host_subject_id %in% repeat_sampled,
+                     "Repeat samples", "Single sample"),
+  color_label = "Follow-up"
+)
+```
+
+A subject feature must have the same value in all of a subject's rows;
+otherwise `smash_timeline()` stops and names the subjects where it varies.
+Numeric features, such as age, get a continuous colour scale.
+
+## Panels
+
+`facet_var` splits the timeline into panels, stacked in one column with one
+panel per value. It takes the same options as `color_var`: `"site"`,
+`"species"`, a subject-level column, or a vector with one value per row.
+Each panel shows only its own subjects. With `facet_var = "site"`, a subject
+sampled at several sites has a row in each site's panel:
+
+```{r facet-site, fig.height = 6.5, fig.alt = "Sampling timeline in four panels, one per swab type, coloured by whether the subject was sampled more than once."}
+follow_up <- ifelse(sketches$host_subject_id %in% repeat_sampled,
+                    "Repeat samples", "Single sample")
+
+smash_timeline(sketches, site = "sample_source", facet_var = "site",
+               color_var = follow_up, color_label = "Follow-up")
+```
+
+## Other options
+
+`sample_noun` changes the word in the labels, e.g. `sample_noun =
+"cultures"`, and `show_counts = FALSE` drops the counts. `palette` takes any
+viridis option (`"turbo"`, the default, `"viridis"`, `"magma"`, ...).
+
+Dates can be `Date`s, or text in `YYYY-MM-DD`, `YYYY/MM/DD` or `MM/DD/YYYY`
+form. SRA allows collection dates such as `"missing"`, `"2025"` or
+`"2025-09"`; samples with such dates cannot be placed on a day, so they are
+left out with a warning.
+
+## Customising and saving
+
+The result is a ggplot, so it can be changed with `+` and saved with
+`ggsave()`:
+
+```{r save, eval = FALSE}
+library(ggplot2)
+
+p <- smash_timeline(cohort, color_var = "species") +
+  labs(x = "Days since first culture")
+ggsave("figs/isolate_timeline.pdf", p, width = 8, height = 5)
+```

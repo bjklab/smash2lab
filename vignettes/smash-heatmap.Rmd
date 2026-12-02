@@ -1,0 +1,155 @@
+---
+title: "Following hashes across subjects, sources and time"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Following hashes across subjects, sources and time}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7.5,
+                      fig.height = 5.5, dpi = 96)
+options(tibble.width = 80)
+```
+
+Each hash in a sketch stands for one k-mer of the sequence sketched. At
+k = 31 a k-mer is, almost always, specific to one species, and at k = 51 to
+one strain or a few closely related ones, so a hash seen again in a
+subject's later samples, or in another subject's, marks DNA that persisted
+or was shared. `smash_heatmap()` draws a hashes x samples heatmap: one row
+per hash, one column per sample, with the columns split by subject, ordered
+by time and labelled by source.
+
+```{r child = "children/_files-you-need.Rmd"}
+```
+
+## The sketches
+
+Combine the k = 51 sketches with the run table, as in
+`vignette("smash-aggregate")`:
+
+```{r aggregate}
+library(smash2lab)
+
+sketches <- smash_aggregate(smash_example("signatures"),
+                            metadata = smash_example("runs"), k = 51)
+sketches[, c("sample_id", "host_subject_id", "collection_date",
+             "sample_source", "n_hashes")]
+```
+
+## Shared hashes
+
+By default, `smash_heatmap()` shows the `top_n` (50) hashes found in the
+most samples, among those in at least two samples but not in all of them:
+the hashes that tell samples apart. Name the subject, time and source
+columns to lay out the samples:
+
+```{r shared, fig.alt = "Heatmap of 50 shared k = 51 hashes (rows) across 18 samples (columns) in panels by subject; a tile marks a hash present in a sample."}
+smash_heatmap(sketches, subject = "host_subject_id",
+              time = "collection_date", site = "sample_source")
+```
+
+Hashes are ordered by clustering (`cluster = "hashes"`), so hashes found in
+the same samples sit together. Columns are labelled with the date and the
+source of each sample; give `sample_label` to label them otherwise.
+
+`select` changes how the hashes are chosen: `"prevalent"` ranks all hashes
+by the number of samples they are in (including those in every sample), and
+`"abundant"` by their mean k-mer count. `value` shows k-mer counts instead
+of presence; `"log10"` keeps the scale readable:
+
+```{r abundant, fig.alt = "Heatmap of the 50 most abundant k = 51 hashes, with tiles coloured by log10 k-mer count."}
+smash_heatmap(sketches, subject = "host_subject_id",
+              time = "collection_date", site = "sample_source",
+              select = "abundant", value = "log10")
+```
+
+## The hashes of a reference sample
+
+`reference` shows the hashes of one or more samples, ranked by the number
+of *other* samples they are in. With an isolate as the reference, the
+heatmap shows which metagenomes hold its k-mers; here, with a stool swab of
+GOL_017 (a subject sampled on three days), it shows which of that sample's
+k-mers turn up in the subject's other samples, and in other subjects:
+
+```{r reference, fig.alt = "Heatmap of 40 k = 51 hashes from one of GOL_017's samples, showing which other samples contain them."}
+ref <- sketches$sample_id[sketches$host_subject_id == "GOL_017" &
+                            sketches$sample_source == "Stool Swab"][1]
+ref
+
+smash_heatmap(sketches, subject = "host_subject_id",
+              time = "collection_date", site = "sample_source",
+              reference = ref, top_n = 40)
+```
+
+Ranked this way, the top hashes are those of the reference found in the most
+other samples: here each is in 10 to 15 of the other 17, mostly stool and
+perirectal swabs of several subjects, so they are k-mers of organisms
+common in the gut rather than of this subject's own strains. To follow
+hashes particular to a subject, or to an isolate, choose them yourself.
+
+## Hashes you choose
+
+For the questions a study asks, choose the hashes yourself. `hashes` takes
+a vector of hashes, or a data frame with a `hash` column and a `group`
+column that splits the rows into panels. Typically the groups come from
+reference genomes or isolates: the hashes of each isolate's genome
+(a species at k = 31, a strain at k = 51). As an example, take the hashes
+`smash_hashes()` finds in each of two subjects' samples and in no other
+subject's:
+
+```{r private}
+long <- smash_hashes(sketches, keep = "host_subject_id")
+subjects_per_hash <- tapply(long$host_subject_id, long$hash,
+                            function(x) length(unique(x)))
+private <- long[long$hash %in% names(subjects_per_hash)[subjects_per_hash == 1] &
+                  long$host_subject_id %in% c("GOL_017", "GOL_019"), ]
+
+# hashes seen in more than one of the subject's samples, 15 per subject
+per_sample <- table(private$hash)
+private <- private[private$hash %in% names(per_sample)[per_sample > 1], ]
+chosen <- do.call(rbind, lapply(split(private, private$host_subject_id),
+  function(d) head(unique(d[, c("hash", "host_subject_id")]), 15)))
+chosen <- data.frame(hash = chosen$hash,
+                     group = paste("Private to", chosen$host_subject_id))
+head(chosen)
+```
+
+```{r chosen, fig.height = 5, fig.alt = "Heatmap of hashes private to GOL_017 or GOL_019, in two row panels, across all samples."}
+smash_heatmap(sketches, subject = "host_subject_id",
+              time = "collection_date", site = "sample_source",
+              hashes = chosen, show_hash_labels = FALSE)
+```
+
+These hashes were chosen to be in more than one of the subject's samples
+and in no other subject's; the heatmap shows which samples, and so how
+long, and at which sites, the subject's own DNA (at the resolution of
+51-mers) persisted. GOL_017 has thousands of such hashes, some in five or
+all six of the subject's samples, across stool and perirectal swabs and ten
+days. In a transmission study, the same plot of an isolate's
+strain-level hashes across patients and environmental samples, in time
+order, shows where that strain was found, and when.
+
+## Options
+
+- `min_abundance` drops hashes seen fewer times than this in sketches with
+  abundances, before choosing them (see `vignette("smash-aggregate")` on
+  sequencing errors).
+- `cluster = "none"` keeps hashes in rank order; `"samples"` or `"both"`
+  also clusters the samples within each subject.
+- `top_n = Inf` shows every chosen hash, which can be slow to draw.
+- `palette` takes any viridis option.
+
+The result is a ggplot, with the plotted values in its `data` element, so it
+can be changed with `+` and saved with `ggsave()`:
+
+```{r save, eval = FALSE}
+p <- smash_heatmap(sketches, subject = "host_subject_id",
+                   time = "collection_date", site = "sample_source")
+head(p$data)
+ggplot2::ggsave("figs/hash_heatmap_k51.pdf", p, width = 10, height = 7)
+```
+
+To compare whole sketches, rather than single hashes, see
+`vignette("smash-compare")`.

@@ -1,0 +1,281 @@
+---
+title: "Comparing sketches across subjects, sources and time"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Comparing sketches across subjects, sources and time}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 7,
+                      fig.height = 5, dpi = 96)
+options(tibble.width = 80)
+```
+
+The point of a sketch is comparison. Two sketches that share most of their
+hashes come from similar sequence: at k = 31, genomes of the same species,
+or similar communities; at k = 51, the same strain. Comparing every pair of
+samples in a study, and asking which pairs are more alike than expected,
+is how sketches point to persistence within a subject and to transmission
+between subjects.
+
+`sourmash compare` does this from the command line. smash2lab does it in R:
+`smash_compare()` computes the same similarities from the hashes that
+`smash_aggregate()` read, so **sourmash is not needed to compare sketches**,
+only to make them. If you prefer sourmash's own numbers, or already have
+its output, `smash_read_compare()` reads them
+([below](#using-sourmash-compare)). Either way, `smash_compare_plot()`
+plots the comparisons.
+
+```{r child = "children/_files-you-need.Rmd"}
+```
+
+## Compare every pair of samples
+
+Comparisons need one sketch per sample, all with the same k-mer size, so
+choose a setting in `smash_aggregate()`. For sketches of reads, drop the
+k-mers of sequencing errors with `min_abundance` (see
+`vignette("smash-aggregate")`); the example sketches already are.
+
+```{r compare}
+library(smash2lab)
+
+sketches <- smash_aggregate(smash_example("signatures"),
+                            metadata = smash_example("runs"), k = 31)
+
+cmp <- smash_compare(sketches)
+cmp
+```
+
+There is one row per *ordered* pair of samples, so each pair appears twice
+(`sample_1`--`sample_2` and `sample_2`--`sample_1`), and the samples'
+subject, date, type, species and source are carried along with the
+suffixes `_1` and `_2`. The similarities are those of `sourmash compare`:
+
+| Column | `sourmash compare` | Meaning |
+|---|---|---|
+| `jaccard` | `--ignore-abundance` | shared hashes / all hashes of the two |
+| `angular_similarity` | (default, with abundances) | similarity of the k-mer abundance profiles |
+| `containment` | `--containment` | fraction of `sample_1`'s hashes found in `sample_2` |
+| `max_containment`, `avg_containment` | `--max-containment`, `--avg-containment` | the larger, or the mean, of the two containments |
+| `jaccard_ani`, `containment_ani`, `max_containment_ani`, `avg_containment_ani` | with `--ani` | the average nucleotide identity (ANI) estimated from each |
+
+`n_shared` is the number of hashes in common, and `n_hashes_1` and
+`n_hashes_2` the sizes of the two sketches.
+
+Comparisons are computed with a sparse matrix of hashes, so thousands of
+isolate sketches compare in seconds. Large metagenome sketches are slower:
+`downsample` in `smash_aggregate()` makes them smaller.
+
+### Which similarity?
+
+- **Metagenomes:** `angular_similarity` (which weighs each k-mer by its
+  abundance, so dominant organisms count most) or `jaccard` (presence only,
+  so rare organisms count as much as dominant ones). Containment of one
+  metagenome in another is rarely useful, because each holds many k-mers of
+  its own.
+- **Isolates:** an ANI estimate. Isolates of the same species typically
+  share 95% ANI or more, and of the same strain 99.5% or more (99.9% or more
+  for recent transmission). `max_containment_ani` is robust to differences
+  in genome size, such as plasmids carried by one isolate only. Strain-level
+  comparisons are best at k = 51, with isolates sketched at a small
+  `scaled` (e.g. 100), so that each sketch holds thousands of hashes.
+- **An isolate against a metagenome:** `containment` of the isolate in the
+  metagenome (`sample_1` the isolate, `sample_2` the metagenome), the
+  fraction of the isolate's genome found in the community.
+
+## A matrix of similarities
+
+The default plot is a samples x samples matrix. With `subject`, the samples
+are grouped into blocks by subject, and ordered by `time` within them, so
+comparisons within a subject sit on the diagonal blocks:
+
+```{r matrix, fig.height = 6.5, fig.alt = "Matrix of angular similarity between the 18 metagenomes, in blocks by subject."}
+smash_compare_plot(cmp, "angular_similarity", subject = "host_subject_id",
+                   time = "collection_date")
+```
+
+`smash_compare_matrix()` gives the same as a plain matrix, laid out as
+`sourmash compare` lays it out, e.g. for clustering:
+
+```{r cluster, fig.height = 4.5, fig.alt = "Dendrogram of average-linkage clustering of the 18 samples on angular distance."}
+m <- smash_compare_matrix(cmp, "angular_similarity")
+round(m[1:4, 1:4], 3)
+
+plot(hclust(as.dist(1 - m), method = "average"), xlab = "", sub = "",
+     main = "Angular distance, average linkage")
+```
+
+## Within and between subjects
+
+`type = "distribution"` plots the similarity of every pair of samples as a
+histogram, split into pairs from the same subject and pairs from different
+subjects, with the median of each. If samples from the same subject are
+more alike than samples from different subjects, the two distributions
+separate:
+
+```{r distribution, fig.height = 4, fig.alt = "Histograms of angular similarity between pairs of samples from the same subject and from different subjects."}
+smash_compare_plot(cmp, "angular_similarity", type = "distribution",
+                   subject = "host_subject_id")
+```
+
+Here pairs of samples from the same subject have a median angular
+similarity of about 0.22, against 0.05 for pairs from different subjects:
+each subject's microbiome is, at the level of 31-mers, largely its own.
+
+`group` compares like with like: a panel for each group, using only pairs of
+samples from the same group. For metagenomes, the source (a stool swab is
+best compared with other stool swabs); for isolates, the species, so that
+same-strain pairs stand out against the background of same-species pairs:
+
+```{r distribution-group, fig.height = 6, fig.alt = "Histograms of angular similarity within each swab type, split by same or different subject."}
+smash_compare_plot(cmp, "angular_similarity", type = "distribution",
+                   subject = "host_subject_id", group = "sample_source")
+```
+
+The dashed line is the `threshold` (by default the 95th percentile of the
+similarity, or 0.995 for ANI estimates); set it to a value that means
+something for your question, such as a strain-level ANI cutoff.
+
+## Ordination
+
+`type = "ordination"` places the samples by a principal coordinates
+analysis (PCoA) of the distances 1 - similarity, coloured by subject.
+Samples from the same subject that sit together share more of their
+k-mers than with other subjects' samples:
+
+```{r ordination, fig.height = 5, fig.alt = "PCoA of angular distance between the 18 samples, coloured by subject and shaped by swab type."}
+smash_compare_plot(cmp, "angular_similarity", type = "ordination",
+                   subject = "host_subject_id", shape = "sample_source")
+```
+
+With `group`, each group gets its own ordination, in its own panel; for
+isolates, `group = "species"` gives one PCoA per species, as in a figure of
+within-species strain structure.
+
+## A network of similar pairs
+
+`type = "network"` joins samples whose similarity is at least `threshold`:
+candidate shared strains, or transmission events. By default samples are
+placed by the PCoA, but the most similar samples then sit almost on top of
+one another, hiding the lines between them; `layout = "circle"` spreads
+them out:
+
+```{r network, fig.height = 5.5, fig.alt = "Network of the 18 samples, placed in a circle, with lines joining pairs above the 95th percentile of angular similarity."}
+smash_compare_plot(cmp, "angular_similarity", type = "network",
+                   subject = "host_subject_id", shape = "sample_source",
+                   layout = "circle")
+```
+
+Of the eight pairs joined here, two are GOL_017's own stool and perirectal
+swabs, but four are skin (groin and axilla) swabs from different subjects,
+and two join skin swabs to a small perirectal sketch. The skin swabs have
+the smallest sketches (under 2,500 hashes at this `scaled`), and look alike
+across subjects in their abundance profiles: a reminder to compare like
+with like (`group`), and to read high similarity between low-biomass
+samples with care.
+
+For the directional `containment` and `containment_ani`, arrows point from
+each sample to the samples it is contained in: from an isolate to the
+metagenomes that hold its genome, for example.
+
+## Isolates, strains and transmission
+
+For a study of isolates, the same steps answer the transmission question.
+With a run table of a Microbe BioProject, `smash_aggregate()` gives each
+isolate its species, and a typical analysis is:
+
+```{r isolates, eval = FALSE}
+isolates <- smash_aggregate("data/smash", metadata = "data/runs.csv",
+                            k = 51, min_abundance = 3)
+cmp <- smash_compare(isolates)
+
+# same-strain pairs: ANI of 99.5% or more
+strain_pairs <- cmp[cmp$species_1 == cmp$species_2 &
+                      cmp$max_containment_ani >= 0.995 &
+                      cmp$sample_1 < cmp$sample_2, ]
+
+# within-species distributions: same subject versus different subjects
+smash_compare_plot(cmp, "max_containment_ani", type = "distribution",
+                   subject = "host_subject_id", group = "species",
+                   threshold = 0.995)
+
+# one PCoA per species, coloured by subject
+smash_compare_plot(cmp, "jaccard", type = "ordination",
+                   subject = "host_subject_id", group = "species")
+
+# candidate transmission: isolates joined at strain-level ANI
+smash_compare_plot(cmp, "max_containment_ani", type = "network",
+                   subject = "host_subject_id", shape = "species",
+                   threshold = 0.995, sample_label = "sample_source")
+```
+
+Pairs from different subjects above the strain threshold are the candidate
+transmissions; check their dates (`collection_date_1`,
+`collection_date_2`) and sources against `smash_timeline()`
+(`vignette("smash-timeline")`), and their shared hashes with
+`smash_heatmap()` (`vignette("smash-heatmap")`).
+
+## Using sourmash compare
+
+If you prefer `sourmash compare` itself, run it in the `smash_env` conda
+environment that sra2lab made for sketching
+(`sra2lab::setup_conda_sourmash()`), from R with `system2()`, and read its
+CSV with `smash_read_compare()`. This chunk runs only where sra2lab and its
+`smash_env` are installed:
+
+```{r has-smash, include = FALSE}
+conda <- if (requireNamespace("sra2lab", quietly = TRUE)) {
+  tryCatch(sra2lab::conda_bin(), error = function(e) "")
+} else ""
+has_smash <- nzchar(conda) && file.exists(conda) &&
+  identical(suppressWarnings(system2(
+    conda, c("run", "-n", "smash_env", "sourmash", "--version"),
+    stdout = FALSE, stderr = FALSE)), 0L)
+```
+
+```{r sourmash, eval = has_smash}
+conda <- sra2lab::conda_bin()
+sigs <- list.files(smash_example("signatures"), pattern = "_k31_",
+                   full.names = TRUE)
+out <- tempfile(fileext = ".csv")
+
+system2(conda, c("run", "-n", "smash_env",
+                 "sourmash", "-q", "compare", "-k", "31",
+                 "--ignore-abundance", "--csv", out, sigs),
+        stdout = FALSE, stderr = FALSE)   # drop sourmash's progress output
+
+sm <- smash_read_compare(out, metric = "jaccard", data = sketches)
+sm
+```
+
+`data` matches sourmash's signature names to the samples, and carries
+their metadata along, so `sm` plots exactly like `cmp`. The two agree to
+machine precision:
+
+```{r agree, eval = has_smash}
+both <- merge(sm, cmp[, c("sample_1", "sample_2", "jaccard")],
+              by = c("sample_1", "sample_2"), suffixes = c("_sourmash", "_r"))
+max(abs(both$jaccard_sourmash - both$jaccard_r))
+```
+
+Other options of `sourmash compare` map to `metric` as in the table above:
+drop `--ignore-abundance` for `"angular_similarity"`, use
+`--containment` for `"containment"` (or `--max-containment`,
+`--avg-containment`), and add `--ani` for the ANI estimates
+(`"containment_ani"`, ...). For `--distance-matrix` output, add
+`distance = TRUE`.
+
+## Customising and saving
+
+All plots are ggplots, with the plotted values in their `data` element:
+
+```{r save, eval = FALSE}
+p <- smash_compare_plot(cmp, "angular_similarity", type = "ordination",
+                        subject = "host_subject_id")
+ggplot2::ggsave("figs/pcoa_k31.pdf", p, width = 7, height = 5)
+
+# the comparisons themselves
+readr::write_csv(cmp, "data/smash_compare_k31.csv")
+```
