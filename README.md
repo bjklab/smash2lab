@@ -1,4 +1,4 @@
-# smash2lab
+# smash2lab <a href="https://bjklab.github.io/kmerverse/"><img src="man/figures/logo.png" align="right" height="139" alt="Part of the kmerverse" /></a>
 
 Aggregate, compare and visualize [sourmash](https://sourmash.readthedocs.io)
 sketches in R, of cultured isolates and of metagenomes. smash2lab picks up
@@ -7,6 +7,8 @@ where the sourmash functions of [sra2lab](https://github.com/bjklab/sra2lab)
 
 Documentation, with a worked vignette for each function:
 <https://bjklab.github.io/smash2lab/>.
+
+smash2lab is part of the [kmerverse](https://bjklab.github.io/kmerverse/).
 
 ## Installation
 
@@ -78,6 +80,4 @@ smash_compare_plot(iso_cmp, "max_containment_ani", type = "network",
 - `vignette("smash-compare", package = "smash2lab")`: comparing sketches, in R or with `sourmash compare`
 
 pak does not build vignettes when installing, so read them on the
-[documentation site](https://bjklab.github.io/smash2lab/articles/), or install with
-`remotes::install_github("bjklab/smash2lab", build_vignettes = TRUE)` to have them
-available locally.
+[documentation site](https://bjklab.github.io/smash2lab/articles/).
