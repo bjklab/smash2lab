@@ -11,8 +11,8 @@ Documentation, with a worked vignette for each function:
 ## Installation
 
 ```r
-# install.packages("remotes")
-remotes::install_github("bjklab/smash2lab")
+# install.packages("pak")
+pak::pak("bjklab/smash2lab")
 ```
 
 smash2lab reads signatures and compares them in R: sourmash is needed only
@@ -77,5 +77,7 @@ smash_compare_plot(iso_cmp, "max_containment_ani", type = "network",
 - `vignette("smash-heatmap", package = "smash2lab")`: following hashes across subjects, sources and time
 - `vignette("smash-compare", package = "smash2lab")`: comparing sketches, in R or with `sourmash compare`
 
-Install with `remotes::install_github("bjklab/smash2lab", build_vignettes = TRUE)`
-to have them available locally.
+pak does not build vignettes when installing, so read them on the
+[documentation site](https://bjklab.github.io/smash2lab/articles/), or install with
+`remotes::install_github("bjklab/smash2lab", build_vignettes = TRUE)` to have them
+available locally.
