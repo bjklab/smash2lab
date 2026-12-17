@@ -9,6 +9,9 @@ functions of [sra2lab](https://github.com/bjklab/sra2lab)
 Documentation, with a worked vignette for each function:
 <https://bjklab.github.io/smash2lab/>.
 
+smash2lab is part of the
+[kmerverse](https://bjklab.github.io/kmerverse/).
+
 ## Installation
 
 ``` r
@@ -86,7 +89,4 @@ smash_compare_plot(iso_cmp, "max_containment_ani", type = "network",
   comparing sketches, in R or with `sourmash compare`
 
 pak does not build vignettes when installing, so read them on the
-[documentation site](https://bjklab.github.io/smash2lab/articles/), or
-install with
-`remotes::install_github("bjklab/smash2lab", build_vignettes = TRUE)` to
-have them available locally.
+[documentation site](https://bjklab.github.io/smash2lab/articles/).
